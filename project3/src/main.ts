@@ -214,8 +214,8 @@ const cardEls = POSES.map((pose, i) => {
     const {side, text} = game.cards[i];
     const card = document.createElement('div');
     card.className = 'pose-card';
-    // Two cards left and two right of the skeleton, see grid-template-areas
-    card.style.gridArea = 'abcd'[i];
+    // Questions and answers alternate, see questionsLeft, and fill their side row by row
+    card.style.gridArea = `${side === 'question' ? 'q' : 'a'}${Math.floor(i / 2)}`;
     card.innerHTML = `
         <div class="card-inner">
             <div class="card-front">

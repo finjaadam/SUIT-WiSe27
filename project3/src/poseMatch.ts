@@ -21,6 +21,8 @@ const LEFT_HIP       = 23;
 const RIGHT_HIP      = 24;
 const LEFT_KNEE      = 25;
 const RIGHT_KNEE     = 26;
+const LEFT_ANKLE     = 27;
+const RIGHT_ANKLE    = 28;
 
 // Start and end landmark of each bone
 const BONES = {
@@ -29,19 +31,24 @@ const BONES = {
     rightUpperArm: [RIGHT_SHOULDER, 14],
     rightForearm:  [14, 16],
     leftThigh:     [LEFT_HIP, LEFT_KNEE],
-    leftShin:      [LEFT_KNEE, 27],
+    leftShin:      [LEFT_KNEE, LEFT_ANKLE],
     rightThigh:    [RIGHT_HIP, RIGHT_KNEE],
-    rightShin:     [RIGHT_KNEE, 28],
+    rightShin:     [RIGHT_KNEE, RIGHT_ANKLE],
 } as const;
 export type Bone = keyof typeof BONES;
 
-export type Pose = {name: string, image: string, oneLeg?: boolean, bones: Partial<Record<Bone, Vec>>};
+// Joints whose height a pose can check
+const JOINTS = {leftKnee: LEFT_KNEE, rightKnee: RIGHT_KNEE, leftAnkle: LEFT_ANKLE, rightAnkle: RIGHT_ANKLE} as const;
+export type Joint = keyof typeof JOINTS;
+
+// heights: in torso lengths above the hips, negative is below
+export type Pose = {name: string, image: string, bones: Partial<Record<Bone, Vec>>, heights?: Partial<Record<Joint, number>>};
 
 const MAX_ANGLE = Math.PI / 2;
 const BODY = [...new Set(Object.values(BONES).flat())];
 
-// How much higher the lifted knee has to be for a full score
-const FULL_KNEE_LIFT = 0.3;
+// A joint this far off its height scores 0, in torso lengths
+const MAX_HEIGHT_OFF = 1;
 
 // Score from which a pose counts as taken
 export const MATCH_SCORE = 0.6;
@@ -55,22 +62,24 @@ export function poseScore(pose: Pose, worldLandmarks: Landmark[] | undefined): n
     return Math.min(...Object.values(boneScores(pose, worldLandmarks)));
 }
 
-type Scores = Partial<Record<Bone | 'oneLeg', number>>;
+type Scores = Partial<Record<Bone | Joint, number>>;
 
-/** Score of every bone the pose checks and of the lifted knee, for the side that fits better */
+/** Score of every bone and height the pose checks, for the side that fits better */
 function boneScores(pose: Pose, worldLandmarks: Landmark[] | undefined): Scores {
     const asShown  = sideScores(pose, worldLandmarks);
     const mirrored = sideScores(mirror(pose), worldLandmarks);
     return Math.min(...Object.values(mirrored)) > Math.min(...Object.values(asShown)) ? mirrored : asShown;
 }
 
-/** Swaps left and right bones and directions */
+/** Swaps left and right bones, directions and heights */
 function mirror(pose: Pose): Pose {
-    const bones = Object.fromEntries(Object.entries(pose.bones).map(([bone, [x, y, z]]) => {
-        const otherSide = bone.startsWith('left') ? bone.replace('left', 'right') : bone.replace('right', 'left');
-        return [otherSide, [-x, y, z]];
-    }));
-    return {...pose, bones};
+    const bones = Object.fromEntries(Object.entries(pose.bones).map(([bone, [x, y, z]]) => [otherSide(bone), [-x, y, z]]));
+    const heights = Object.fromEntries(Object.entries(pose.heights ?? {}).map(([joint, height]) => [otherSide(joint), height]));
+    return {...pose, bones, heights};
+}
+
+function otherSide(name: string): string {
+    return name.startsWith('left') ? name.replace('left', 'right') : name.replace('right', 'left');
 }
 
 function sideScores(pose: Pose, worldLandmarks: Landmark[] | undefined): Scores {
@@ -79,7 +88,9 @@ function sideScores(pose: Pose, worldLandmarks: Landmark[] | undefined): Scores 
         const score = worldLandmarks && axes ? boneScore(worldLandmarks, axes, BONES[bone as Bone], direction) : 0;
         return [bone, score];
     }));
-    if (pose.oneLeg) scores.oneLeg = worldLandmarks && axes ? oneLegScore(worldLandmarks, axes) : 0;
+    for (const [joint, height] of Object.entries(pose.heights ?? {})) {
+        scores[joint as Joint] = worldLandmarks && axes ? heightScore(worldLandmarks, axes, JOINTS[joint as Joint], height) : 0;
+    }
     return scores;
 }
 
@@ -108,16 +119,13 @@ function boneScore(landmarks: Landmark[], axes: Axes, [from, to]: readonly [numb
 }
 
 /**
- * How high one knee is lifted. Only uses the height along the torso, because
- * the depth of a knee lifted forward is estimated too short.
+ * How high a joint is above the middle of the hips. Only uses the height along
+ * the torso, because the depth of e.g. a knee lifted forward is estimated too short.
  */
-function oneLegScore(l: Landmark[], axes: Axes): number {
-    const leftDrop  = -dot(between(l[LEFT_HIP], l[LEFT_KNEE]), axes.up);
-    const rightDrop = -dot(between(l[RIGHT_HIP], l[RIGHT_KNEE]), axes.up);
-    const standing = Math.max(leftDrop, rightDrop);
-    if (standing <= 0) return 0;
-    const lift = 1 - Math.min(leftDrop, rightDrop) / standing;
-    return Math.min(1, lift / FULL_KNEE_LIFT);
+function heightScore(l: Landmark[], axes: Axes, joint: number, height: number): number {
+    const aboveHips = (dot(between(l[LEFT_HIP], l[joint]), axes.up) + dot(between(l[RIGHT_HIP], l[joint]), axes.up)) / 2;
+    const torsoLength = Math.hypot(...sum(between(l[LEFT_HIP], l[LEFT_SHOULDER]), between(l[RIGHT_HIP], l[RIGHT_SHOULDER]))) / 2;
+    return Math.max(0, 1 - Math.abs(aboveHips / torsoLength - height) / MAX_HEIGHT_OFF);
 }
 
 function between(a: Landmark, b: Landmark): Vec {
