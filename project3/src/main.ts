@@ -6,6 +6,7 @@ import {MATCH_SCORE, isBodyInFrame, poseScore} from './poseMatch';
 import {POSES} from './poses';
 import {currentScreen, showScreen} from './screens';
 import { startVoiceCommands, type VoiceCommand } from './speech';
+import {sfx} from './sounds';
 
 const video        = document.getElementById('video')  as HTMLVideoElement;
 const canvas       = document.getElementById('canvas') as HTMLCanvasElement;
@@ -31,6 +32,10 @@ const MIN_BEST_SCORE = 0.2;
 let shownPose = -1;
 let candidatePose = -1;
 let candidateSinceMs = 0;
+
+const OUT_OF_FRAME_DELAY_MS = 1500;
+let outOfFrameSince: number | undefined;
+let outOfFrameNotified = false;
 
 // How long a pose has to be held to turn its card
 const HOLD_MS = 1000;
@@ -84,7 +89,8 @@ function renderLoop(): void {
         const result = poseLandmarker.detectForVideo(video, timeMs);
         drawSkeleton(result.landmarks[0]);
         if (currentScreen === 'spiel') {
-            bodyHint.hidden = game.isDone || isBodyInFrame(result.landmarks[0]);
+            //bodyHint.hidden = game.isDone || isBodyInFrame(result.landmarks[0]);
+            updateBodyVisibility(game.isDone || isBodyInFrame(result.landmarks[0]), timeMs);
             // Cards that cannot be turned right now ignore the player
             const scores = POSES.map((pose, i) => game.isSelectable(i) ? smoothScore(i, poseScore(pose, result.worldLandmarks[0])) : 0);
             updatePoseScores(scores);
@@ -147,6 +153,7 @@ function updateHold(scores: number[], timeMs: number): void {
         }
         if (holdSinceMs[slot] === undefined || timeMs - holdSinceMs[slot] < HOLD_MS) return;
         game.flip(slot);
+        sfx.flip.play();
         holdSinceMs.fill(undefined);
         render();
     });
@@ -180,15 +187,19 @@ function render(): void {
 function logIn(): void {
     const open = [...game.open];
     const result = game.logIn();
-    if (result === 'incomplete') return;
+    if (result === 'incomplete') {
+        sfx.login.play();
+        return;
+    }
     if (result === 'noMatch') {
+        sfx.wrong.play();
         failedAttempts++;
         wrongPair.hidden = false;
         window.clearTimeout(wrongPairTimeout);
         wrongPairTimeout = window.setTimeout(() => wrongPair.hidden = true, 2000);
         return render();
     }
-
+    sfx.correct.play();
     // The two cards slide from the table to the edge
     open.forEach(slot => cardEls[slot].style.viewTransitionName = `card-${slot}`);
     withTransition(() => {
@@ -214,6 +225,7 @@ function onMemoryDone(): void {
         memoryDone.hidden = true;
         resultText.textContent = `Dauer: ${duration} | Fehler: ${failedAttempts}`;
         showScreen('auswertung');
+        sfx.gameOver.play();
     }, 3000);
 }
 
@@ -225,6 +237,7 @@ function formatDuration(durationMs: number): string {
 
 function back(): void {
     game.back();
+    sfx.back.play();
     render();
 }
 
@@ -275,6 +288,21 @@ const cardEls = POSES.map((pose, i) => {
 });
 const poseRings = cardEls.map(card => card.querySelector<SVGCircleElement>('.progress')!);
 
+function updateBodyVisibility(inFrame: boolean, timeMs: number): void {
+    if (inFrame) {
+        outOfFrameSince = undefined;
+        outOfFrameNotified = false;
+        bodyHint.hidden = true;
+        return;
+    }
+    outOfFrameSince ??= timeMs;
+    if (!outOfFrameNotified && timeMs - outOfFrameSince >= OUT_OF_FRAME_DELAY_MS) {
+        outOfFrameNotified = true;
+        bodyHint.hidden = false;
+        sfx.outOfFrame.play();
+    }
+}
+
 document.addEventListener('keydown', event => {
     if (currentScreen !== 'spiel' || event.repeat) return;
     const key = event.key.toLowerCase();
@@ -297,9 +325,24 @@ function handleVoiceCommand(command: VoiceCommand): void {
 startBtn.onclick = () => {
     showScreen('spiel');
     startRoundStats();
+    sfx.gameStart.play();
 };
 
 startBtn.onclick = async () => {
+    showScreen('spiel');
+    keyHint.textContent = 'Sprachsteuerung wird geladen…';
+
+    try {
+        await startVoiceCommands(handleVoiceCommand);
+        keyHint.innerHTML = 'Sage <strong>„einloggen“</strong> oder <strong>„zurück“</strong>';
+    } catch (err) {
+        console.error('Sprachsteuerung Fehler:', err);
+        keyHint.textContent = 'Mikrofon nicht verfügbar · E = einloggen · Z = zurück';
+    }
+};
+
+startBtn.onclick = async () => {
+    sfx.gameStart.play();
     showScreen('spiel');
     keyHint.textContent = 'Sprachsteuerung wird geladen…';
 
