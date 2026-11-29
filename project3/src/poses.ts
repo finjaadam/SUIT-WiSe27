@@ -43,9 +43,9 @@ export const POSES: Pose[] = [
         rightUpperArm: sum(DOWN, RIGHT), rightForearm: sum(DOWN, LEFT),
         ...LEGS_WIDE,
     }},
-    {name: 'Arm nach oben', image: 'img/poses/arm-nach-oben.svg', bones: {
-        leftUpperArm: UP, leftForearm: UP,
-        rightUpperArm: DOWN, rightForearm: DOWN,
+    {name: 'Arme auf einer Seite', image: 'img/poses/arme-auf-einer-seite.svg', bones: {
+        leftUpperArm: sum(UP, LEFT), leftForearm: sum(UP, LEFT),
+        rightUpperArm: sum(DOWN, LEFT),
         ...LEGS_DOWN,
     }},
     {name: 'Bogenschütze', image: 'img/poses/bogenschuetze.svg', bones: {
