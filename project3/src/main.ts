@@ -5,6 +5,7 @@ import {MemoryGame} from './memory';
 import {MATCH_SCORE, isBodyInFrame, poseScore} from './poseMatch';
 import {POSES} from './poses';
 import {currentScreen, showScreen} from './screens';
+import { startVoiceCommands, type VoiceCommand } from './speech';
 
 const video        = document.getElementById('video')  as HTMLVideoElement;
 const canvas       = document.getElementById('canvas') as HTMLCanvasElement;
@@ -15,6 +16,9 @@ const poseCards    = document.getElementById('pose-cards') as HTMLDivElement;
 const bestPose     = document.getElementById('best-pose')  as HTMLImageElement;
 const foundPairs   = document.getElementById('found-pairs') as HTMLDivElement;
 const memoryDone   = document.getElementById('memory-done') as HTMLHeadingElement;
+const keyHint = document.querySelector<HTMLParagraphElement>('#key-hint')!;
+const wrongPair    = document.getElementById('wrong-pair') as HTMLHeadingElement;
+const resultText   = document.getElementById('ergebnis-text') as HTMLParagraphElement;
 const ctx          = canvas.getContext('2d')!;
 const drawingUtils = new DrawingUtils(ctx);
 
@@ -23,7 +27,7 @@ let lastVideoTime = -1;
 
 // Another pose only replaces the shown one after fitting best for this long
 const SWITCH_DELAY_MS = 500;
-const MIN_BEST_SCORE = 0.2;
+const MIN_BEST_SCORE = 0.55;
 let shownPose = -1;
 let candidatePose = -1;
 let candidateSinceMs = 0;
@@ -37,6 +41,11 @@ const SMOOTHING = 0.3;
 const holdSinceMs: (number | undefined)[] = POSES.map(() => undefined);
 const lastMatchMs: number[] = POSES.map(() => 0);
 const smoothScores: number[] = POSES.map(() => 0);
+
+let feedbackTimeout: number | undefined;
+let wrongPairTimeout: number | undefined;
+let failedAttempts = 0;
+let gameStartTime = 0;
 
 // Every pose turns one card, so there are only as many pairs as half the poses
 // TODO: Weitere Posen in poses.ts ergänzen, dann kommen mehr Paare ins Spiel
@@ -166,14 +175,19 @@ function render(): void {
         card.classList.toggle('found', found);
         card.classList.toggle('disabled', !open && !found && !game.isSelectable(slot));
     });
-    memoryDone.hidden = !game.isDone;
 }
 
 function logIn(): void {
     const open = [...game.open];
     const result = game.logIn();
     if (result === 'incomplete') return;
-    if (result === 'noMatch') return render();
+    if (result === 'noMatch') {
+        failedAttempts++;
+        wrongPair.hidden = false;
+        window.clearTimeout(wrongPairTimeout);
+        wrongPairTimeout = window.setTimeout(() => wrongPair.hidden = true, 2000);
+        return render();
+    }
 
     // The two cards slide from the table to the edge
     open.forEach(slot => cardEls[slot].style.viewTransitionName = `card-${slot}`);
@@ -182,6 +196,31 @@ function logIn(): void {
         addFoundPair(open);
         render();
     });
+    if (game.isDone) onMemoryDone();
+}
+
+function startRoundStats(): void {
+    failedAttempts = 0;
+    gameStartTime = performance.now();
+}
+
+function onMemoryDone(): void {
+    const duration = formatDuration(performance.now() - gameStartTime);
+
+    memoryDone.hidden = false;
+    window.clearTimeout(feedbackTimeout);
+
+    feedbackTimeout = window.setTimeout(() => {
+        memoryDone.hidden = true;
+        resultText.textContent = `Dauer: ${duration} | Fehler: ${failedAttempts}`;
+        showScreen('auswertung');
+    }, 3000);
+}
+
+function formatDuration(durationMs: number): string {
+    const seconds = Math.round(durationMs / 1000);
+    if (seconds < 60) return `${seconds} Sekunden`;
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} Minuten`;
 }
 
 function back(): void {
@@ -236,7 +275,6 @@ const cardEls = POSES.map((pose, i) => {
 });
 const poseRings = cardEls.map(card => card.querySelector<SVGCircleElement>('.progress')!);
 
-// TODO: Durch Spracherkennung „einloggen“ / „zurück“ ersetzen
 document.addEventListener('keydown', event => {
     if (currentScreen !== 'spiel' || event.repeat) return;
     const key = event.key.toLowerCase();
@@ -244,7 +282,35 @@ document.addEventListener('keydown', event => {
     if (key === 'z') back();
 });
 
-startBtn.onclick = () => showScreen('spiel');
+function handleVoiceCommand(command: VoiceCommand): void {
+    if (currentScreen !== 'spiel') return;
+
+    keyHint.innerHTML = `Erkannt: <strong>„${command}“</strong>`;
+    setTimeout(() => {
+        keyHint.innerHTML = 'Sage <strong>„einloggen“</strong> oder <strong>„zurück“</strong>';
+    }, 1500);
+
+    if (command === 'einloggen') logIn();
+    if (command === 'zurück') back();
+}
+
+startBtn.onclick = () => {
+    showScreen('spiel');
+    startRoundStats();
+};
+
+startBtn.onclick = async () => {
+    showScreen('spiel');
+    keyHint.textContent = 'Sprachsteuerung wird geladen…';
+
+    try {
+        await startVoiceCommands(handleVoiceCommand);
+        keyHint.innerHTML = 'Sage <strong>„einloggen“</strong> oder <strong>„zurück“</strong>';
+    } catch (err) {
+        console.error('Sprachsteuerung Fehler:', err);
+        keyHint.textContent = 'Mikrofon nicht verfügbar · E = einloggen · Z = zurück';
+    }
+};
 
 render();
 showScreen('start');
