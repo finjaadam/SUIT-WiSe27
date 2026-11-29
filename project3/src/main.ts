@@ -31,6 +31,10 @@ let shownPose = -1;
 let candidatePose = -1;
 let candidateSinceMs = 0;
 
+const OUT_OF_FRAME_DELAY_MS = 1500;
+let outOfFrameSince: number | undefined;
+let outOfFrameNotified = false;
+
 // How long a pose has to be held to turn its card
 const HOLD_MS = 1000;
 // The tracking jitters, so short drops below the match score do not end the hold
@@ -83,7 +87,8 @@ function renderLoop(): void {
         const result = poseLandmarker.detectForVideo(video, timeMs);
         drawSkeleton(result.landmarks[0]);
         if (currentScreen === 'spiel') {
-            bodyHint.hidden = game.isDone || isBodyInFrame(result.landmarks[0]);
+            //bodyHint.hidden = game.isDone || isBodyInFrame(result.landmarks[0]);
+            updateBodyVisibility(game.isDone || isBodyInFrame(result.landmarks[0]), timeMs);
             // Cards that cannot be turned right now ignore the player
             const scores = POSES.map((pose, i) => game.isSelectable(i) ? smoothScore(i, poseScore(pose, result.worldLandmarks[0])) : 0);
             updatePoseScores(scores);
@@ -180,8 +185,10 @@ function render(): void {
 function logIn(): void {
     const open = [...game.open];
     const result = game.logIn();
-    sfx.login.play();
-    if (result === 'incomplete') return;
+    if (result === 'incomplete') {
+        sfx.login.play();
+        return;
+    }
     if (result === 'noMatch') {
         sfx.wrong.play();
         failedAttempts++;
@@ -277,6 +284,21 @@ const cardEls = POSES.map((pose, i) => {
     return card;
 });
 const poseRings = cardEls.map(card => card.querySelector<SVGCircleElement>('.progress')!);
+
+function updateBodyVisibility(inFrame: boolean, timeMs: number): void {
+    if (inFrame) {
+        outOfFrameSince = undefined;
+        outOfFrameNotified = false;
+        bodyHint.hidden = true;
+        return;
+    }
+    outOfFrameSince ??= timeMs;
+    if (!outOfFrameNotified && timeMs - outOfFrameSince >= OUT_OF_FRAME_DELAY_MS) {
+        outOfFrameNotified = true;
+        bodyHint.hidden = false;
+        sfx.outOfFrame.play();
+    }
+}
 
 // TODO: Durch Spracherkennung „einloggen“ / „zurück“ ersetzen
 document.addEventListener('keydown', event => {
