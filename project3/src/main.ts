@@ -342,6 +342,7 @@ startBtn.onclick = async () => {
 };
 
 startBtn.onclick = async () => {
+    sfx.gameStart.play();
     showScreen('spiel');
     keyHint.textContent = 'Sprachsteuerung wird geladen…';
 
