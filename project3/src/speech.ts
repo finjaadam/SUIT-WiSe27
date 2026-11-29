@@ -1,7 +1,7 @@
 import { createModel, type Model, type KaldiRecognizer } from 'vosk-browser';
 import type { RecognizerMessage } from 'vosk-browser/dist/interfaces';
 
-export type VoiceCommand = 'einloggen' | 'zurück';
+export type VoiceCommand = 'einloggen' | 'löschen';
 
 let model: Model | null = null;
 let recognizer: KaldiRecognizer | null = null;
@@ -20,7 +20,7 @@ export async function startVoiceCommands(
   }
 
   // 2. Recognizer mit eingeschränkter Grammatik erstellen
-  const grammar = JSON.stringify(['einloggen', 'zurück', '[unk]']);
+  const grammar = JSON.stringify(['einloggen', 'löschen', '[unk]']);
   recognizer = new model.KaldiRecognizer(16000, grammar);
 
   const handleDetection = (text: string) => {
@@ -30,9 +30,9 @@ export async function startVoiceCommands(
     if (text.includes('einloggen')) {
       lastTriggerTime = now;
       onCommandDetected('einloggen');
-    } else if (text.includes('zurück')) {
+    } else if (text.includes('löschen')) {
       lastTriggerTime = now;
-      onCommandDetected('zurück');
+      onCommandDetected('löschen');
     }
   };
 

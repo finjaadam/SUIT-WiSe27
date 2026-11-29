@@ -315,11 +315,11 @@ function handleVoiceCommand(command: VoiceCommand): void {
 
     keyHint.innerHTML = `Erkannt: <strong>„${command}“</strong>`;
     setTimeout(() => {
-        keyHint.innerHTML = 'Sage <strong>„einloggen“</strong> oder <strong>„zurück“</strong>';
+        keyHint.innerHTML = 'Sage <strong>„einloggen“</strong> oder <strong>„löschen“</strong>';
     }, 1500);
 
     if (command === 'einloggen') logIn();
-    if (command === 'zurück') back();
+    if (command === 'löschen') back();
 }
 
 startBtn.onclick = () => {
@@ -334,10 +334,10 @@ startBtn.onclick = async () => {
 
     try {
         await startVoiceCommands(handleVoiceCommand);
-        keyHint.innerHTML = 'Sage <strong>„einloggen“</strong> oder <strong>„zurück“</strong>';
+        keyHint.innerHTML = 'Sage <strong>„einloggen“</strong> oder <strong>„löschen“</strong>';
     } catch (err) {
         console.error('Sprachsteuerung Fehler:', err);
-        keyHint.textContent = 'Mikrofon nicht verfügbar · E = einloggen · Z = zurück';
+        keyHint.textContent = 'Mikrofon nicht verfügbar · E = einloggen · Z = löschen';
     }
 };
 
@@ -348,10 +348,10 @@ startBtn.onclick = async () => {
 
     try {
         await startVoiceCommands(handleVoiceCommand);
-        keyHint.innerHTML = 'Sage <strong>„einloggen“</strong> oder <strong>„zurück“</strong>';
+        keyHint.innerHTML = 'Sage <strong>„einloggen“</strong> oder <strong>„löschen“</strong>';
     } catch (err) {
         console.error('Sprachsteuerung Fehler:', err);
-        keyHint.textContent = 'Mikrofon nicht verfügbar · E = einloggen · Z = zurück';
+        keyHint.textContent = 'Mikrofon nicht verfügbar · E = einloggen · Z = löschen';
     }
 };
 
