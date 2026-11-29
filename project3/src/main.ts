@@ -235,6 +235,7 @@ function formatDuration(durationMs: number): string {
 
 function back(): void {
     game.back();
+    sfx.back.play();
     render();
 }
 
