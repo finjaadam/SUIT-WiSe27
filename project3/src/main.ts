@@ -28,7 +28,7 @@ let lastVideoTime = -1;
 
 // Another pose only replaces the shown one after fitting best for this long
 const SWITCH_DELAY_MS = 500;
-const MIN_BEST_SCORE = 0.2;
+const MIN_BEST_SCORE = 0.55;
 let shownPose = -1;
 let candidatePose = -1;
 let candidateSinceMs = 0;
@@ -266,8 +266,8 @@ const cardEls = POSES.map((pose, i) => {
     const {side, text} = game.cards[i];
     const card = document.createElement('div');
     card.className = 'pose-card';
-    // Two cards left and two right of the skeleton, see grid-template-areas
-    card.style.gridArea = 'abcd'[i];
+    // Questions and answers alternate, see questionsLeft, and fill their side row by row
+    card.style.gridArea = `${side === 'question' ? 'q' : 'a'}${Math.floor(i / 2)}`;
     card.innerHTML = `
         <div class="card-inner">
             <div class="card-front">
