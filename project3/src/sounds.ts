@@ -1,10 +1,11 @@
 export const SOUNDS = {
-    login:        'sounds/09_login.mp3',
-    gameStart:    'sounds/02_start.mp3',
-    correct:      'sounds/06_correct.mp3',
-    wrong:        'sounds/08_wrong.mp3',
-    gameOver:     'sounds/04_finished.mp3',
-    outOfFrame:   'sounds/07_outOfFrame.mp3',
+    login:        'sounds_interaction3/09_login.mp3',
+    gameStart:    'sounds_interaction3/02_start.mp3',
+    correct:      'sounds_interaction3/06_correct.mp3',
+    wrong:        'sounds_interaction3/08_wrong.mp3',
+    gameOver:     'sounds_interaction3/04_finished.mp3',
+    outOfFrame:   'sounds_interaction3/07_outOfFrame.mp3',
+    flip:   'sounds_interaction3/10_flip.mp3',
 } as const;
 
 /**
@@ -46,4 +47,5 @@ export const sfx = {
     gameOver:   new SoundEffect(SOUNDS.gameOver),
     // Spielt maximal alle 4 Sekunden, falls der Spieler länger außerhalb des Bildes steht:
     outOfFrame: new SoundEffect(SOUNDS.outOfFrame, 0.8, 4000), 
+    flip:   new SoundEffect(SOUNDS.flip),
 } as const;

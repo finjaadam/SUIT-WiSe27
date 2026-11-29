@@ -5,6 +5,7 @@ import {MemoryGame} from './memory';
 import {MATCH_SCORE, isBodyInFrame, poseScore} from './poseMatch';
 import {POSES} from './poses';
 import {currentScreen, showScreen} from './screens';
+import {sfx} from './sounds';
 
 const video        = document.getElementById('video')  as HTMLVideoElement;
 const canvas       = document.getElementById('canvas') as HTMLCanvasElement;
@@ -145,6 +146,7 @@ function updateHold(scores: number[], timeMs: number): void {
         }
         if (holdSinceMs[slot] === undefined || timeMs - holdSinceMs[slot] < HOLD_MS) return;
         game.flip(slot);
+        sfx.flip.play();
         holdSinceMs.fill(undefined);
         render();
     });
@@ -178,15 +180,17 @@ function render(): void {
 function logIn(): void {
     const open = [...game.open];
     const result = game.logIn();
+    sfx.login.play();
     if (result === 'incomplete') return;
     if (result === 'noMatch') {
+        sfx.wrong.play();
         failedAttempts++;
         wrongPair.hidden = false;
         window.clearTimeout(wrongPairTimeout);
         wrongPairTimeout = window.setTimeout(() => wrongPair.hidden = true, 2000);
         return render();
     }
-
+    sfx.correct.play();
     // The two cards slide from the table to the edge
     open.forEach(slot => cardEls[slot].style.viewTransitionName = `card-${slot}`);
     withTransition(() => {
@@ -212,6 +216,7 @@ function onMemoryDone(): void {
         memoryDone.hidden = true;
         resultText.textContent = `Dauer: ${duration} | Fehler: ${failedAttempts}`;
         showScreen('auswertung');
+        sfx.gameOver.play();
     }, 3000);
 }
 
@@ -284,6 +289,7 @@ document.addEventListener('keydown', event => {
 startBtn.onclick = () => {
     showScreen('spiel');
     startRoundStats();
+    sfx.gameStart.play();
 };
 
 render();
