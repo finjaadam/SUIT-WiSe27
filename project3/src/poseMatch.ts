@@ -64,9 +64,22 @@ export function isBodyInFrame(landmarks: NormalizedLandmark[] | undefined): bool
     return !!landmarks && BODY.every(i => landmarks[i].x >= 0 && landmarks[i].x <= 1 && landmarks[i].y >= 0 && landmarks[i].y <= 1);
 }
 
+const LIMBS: Bone[][] = [
+    ['leftUpperArm', 'leftForearm'],   // Linker Arm
+    ['rightUpperArm', 'rightForearm'], // Rechter Arm
+    ['leftThigh', 'leftShin'],         // Linkes Bein
+    ['rightThigh', 'rightShin'],       // Rechtes Bein
+];
+
 // How well the player takes the pose, from 0 to 1
 export function poseScore(pose: Pose, worldLandmarks: Landmark[] | undefined): number {
-    return Math.min(...Object.values(boneScores(pose, worldLandmarks)));
+    const scores = boneScores(pose, worldLandmarks);
+    const limbs = LIMBS
+        .map(bones => bones.flatMap(bone => scores[bone] ?? []))
+        .filter(values => values.length > 0)
+        .map(values => values.reduce((a, b) => a + b) / values.length);
+    const joints = Object.keys(JOINTS).flatMap(joint => scores[joint as Joint] ?? []);
+    return Math.min(...limbs, ...joints);
 }
 
 export type Scores = Partial<Record<Bone | Joint, number>>;
