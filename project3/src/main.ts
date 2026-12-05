@@ -264,10 +264,13 @@ function withTransition(update: () => void): void {
 // on the back its question or answer
 const cardEls = POSES.map((pose, i) => {
     const {side, text} = game.cards[i];
+    const row = Math.floor(i / 2);
     const card = document.createElement('div');
     card.className = 'pose-card';
+    card.dataset.side = side;
+    card.dataset.row = String(row);
     // Questions and answers alternate, see questionsLeft, and fill their side row by row
-    card.style.gridArea = `${side === 'question' ? 'q' : 'a'}${Math.floor(i / 2)}`;
+    card.style.gridArea = `${side === 'question' ? 'q' : 'a'}${row}`;
     card.innerHTML = `
         <div class="card-inner">
             <div class="card-front">
@@ -282,7 +285,13 @@ const cardEls = POSES.map((pose, i) => {
                 <p></p>
             </div>
         </div>`;
-    card.querySelector('.card-back p')!.textContent = text;
+
+    const textEl = card.querySelector('.card-back p')!;
+    textEl.textContent = text;
+    if (text.length <= 35) {
+        textEl.classList.add('short-text');
+    }
+
     poseCards.append(card);
     return card;
 });

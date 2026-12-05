@@ -148,8 +148,87 @@
       /* Memory card: pose on the front, question or answer on the back */
       .pose-card {
         position: relative;
+        z-index: 1;
         perspective: 120vh;
-        transition: filter 0.3s, opacity 0.3s;
+        transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s, opacity 0.3s;
+      }
+
+      /* Linke Spalte (Fragen) zoomt nach rechts in Richtung Skelett, damit nichts abgeschnitten wird */
+      .pose-card[data-side="question"] {
+        transform-origin: left center;
+      }
+
+      /* Rechte Spalte (Antworten) zoomt nach links in Richtung Skelett */
+      .pose-card[data-side="answer"] {
+        transform-origin: right center;
+      }
+
+      /* Obere und untere Reihe leicht zur vertikalen Mitte hin zoomen */
+      .pose-card[data-row="0"][data-side="question"] { transform-origin: 15% 10%; }
+      .pose-card[data-row="0"][data-side="answer"]   { transform-origin: 85% 10%; }
+      .pose-card[data-row="1"][data-side="question"] { transform-origin: 15% 90%; }
+      .pose-card[data-row="1"][data-side="answer"]   { transform-origin: 85% 90%; }
+
+      .card-inner {
+        position: relative;
+        height: 30vh;
+        aspect-ratio: 300 / 440;
+        transform-style: preserve-3d;
+        transition: transform 0.6s ease;
+      }
+
+      .pose-card.flipped .card-inner {
+        transform: rotateY(180deg);
+      }
+
+      .card-front, .card-back {
+        position: absolute;
+        inset: 0;
+        backface-visibility: hidden;
+      }
+
+      .card-front img {
+        display: block;
+        height: 100%;
+      }
+
+      .card-back {
+        transform: rotateY(180deg);
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 1vh;
+        padding: 1.5vh 1.6vh;
+        background: #fff;
+        border: 0.4vh solid #265cc0;
+        border-radius: 1.7vh;
+        color: #265cc0;
+        text-align: center;
+        box-shadow: 0 1.5vh 4vh rgba(0, 0, 0, 0.28);
+      }
+
+      .card-label {
+        font-size: 1.4vh;
+        font-weight: bold;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: #77a6f3;
+      }
+
+      .card-back p {
+        margin: 0;
+        font-size: 2.15vh; /* Wird durch scale(1.65) effektiv zu ~3.55vh */
+        font-weight: 600;
+        line-height: 1.25;
+        hyphens: auto;
+        word-wrap: break-word;
+        color: #1a1c1e;
+      }
+
+      /* Kurze Texte (v. a. Antworten) noch größer darstellen */
+      .card-back p.short-text {
+        font-size: 2.7vh; /* Wird durch scale(1.65) effektiv zu ~4.45vh */
       }
 
       .card-inner {
@@ -158,6 +237,12 @@
         aspect-ratio: 300 / 440;
         transform-style: preserve-3d;
         transition: transform 0.6s ease;
+      }
+
+      /* Umgedrehte Karte über alles legen und vergrößern */
+      .pose-card.flipped {
+        z-index: 10;
+        transform: scale(2.0);
       }
 
       .pose-card.flipped .card-inner {
