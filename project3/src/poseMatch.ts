@@ -51,7 +51,11 @@ export type Joint = keyof typeof JOINTS;
 // heights: in torso lengths above the hips, negative is below
 export type Pose = {name: string, image: string, bones: Partial<Record<Bone, Vec>>, heights?: Partial<Record<Joint, number>>};
 
-const MAX_ANGLE = Math.PI / 2;
+const MAX_ARM_ANGLE = Math.PI / 2; // 90° Toleranz für Arme
+const MAX_LEG_ANGLE = Math.PI / 4; // 45° Toleranz für Beine (strenger!)
+
+const LEG_BONES = new Set<Bone>(['leftThigh', 'leftShin', 'rightThigh', 'rightShin']);
+
 const BODY = [...new Set(Object.values(BONES).flat())];
 
 // A joint this far off its height scores 0, in torso lengths
@@ -130,11 +134,19 @@ function bodyAxes(l: Landmark[]): Axes {
     return {left, up, forward};
 }
 
-function boneScore(landmarks: Landmark[], axes: Axes, [from, to]: readonly [number, number], direction: Vec): number {
+function boneScore(
+    landmarks: Landmark[],
+    axes: Axes,
+    boneName: Bone,
+    direction: Vec,
+): number {
+    const [from, to] = BONES[boneName];
     const bone = between(landmarks[from], landmarks[to]);
     const inBody: Vec = [dot(bone, axes.left), dot(bone, axes.up), dot(bone, axes.forward) * DEPTH_WEIGHT];
     const target: Vec = [direction[0], direction[1], direction[2] * DEPTH_WEIGHT];
-    return Math.max(0, 1 - angleBetween(inBody, target) / MAX_ANGLE);
+    
+    const maxAngle = LEG_BONES.has(boneName) ? MAX_LEG_ANGLE : MAX_ARM_ANGLE;
+    return Math.max(0, 1 - angleBetween(inBody, target) / maxAngle);
 }
 
 /**
