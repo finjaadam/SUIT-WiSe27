@@ -221,6 +221,7 @@ function render(): void {
         card.classList.toggle('flipped', open);
         card.classList.toggle('found', found);
         card.classList.toggle('disabled', !open && !found && !game.isSelectable(slot));
+        card.style.gridArea = open ? '' : card.dataset.slotArea!;
     });
 }
 
@@ -308,9 +309,8 @@ const cardEls = POSES.map((pose, i) => {
     const card = document.createElement('div');
     card.className = 'pose-card';
     card.dataset.side = side;
-    card.dataset.row = String(row);
-    // Questions and answers alternate, see questionsLeft, and fill their side row by row
-    card.style.gridArea = `${side === 'question' ? 'q' : 'a'}${row}`;
+    card.dataset.slotArea = `${side === 'question' ? 'q' : 'a'}${row}`;
+    card.style.gridArea = card.dataset.slotArea;
     card.innerHTML = `
         <div class="card-inner">
             <div class="card-front">
