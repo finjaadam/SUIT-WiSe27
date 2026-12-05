@@ -25,7 +25,7 @@ const LEFT_ANKLE     = 27;
 const RIGHT_ANKLE    = 28;
 
 // Start and end landmark of each bone
-const BONES = {
+export const BONES = {
     leftUpperArm:  [LEFT_SHOULDER, 13],
     leftForearm:   [13, 15],
     rightUpperArm: [RIGHT_SHOULDER, 14],
@@ -38,7 +38,12 @@ const BONES = {
 export type Bone = keyof typeof BONES;
 
 // Joints whose height a pose can check
-const JOINTS = {leftKnee: LEFT_KNEE, rightKnee: RIGHT_KNEE, leftAnkle: LEFT_ANKLE, rightAnkle: RIGHT_ANKLE} as const;
+export const JOINTS = {
+    leftKnee: LEFT_KNEE,
+    rightKnee: RIGHT_KNEE,
+    leftAnkle: LEFT_ANKLE,
+    rightAnkle: RIGHT_ANKLE,
+} as const;
 export type Joint = keyof typeof JOINTS;
 
 // heights: in torso lengths above the hips, negative is below
@@ -62,10 +67,10 @@ export function poseScore(pose: Pose, worldLandmarks: Landmark[] | undefined): n
     return Math.min(...Object.values(boneScores(pose, worldLandmarks)));
 }
 
-type Scores = Partial<Record<Bone | Joint, number>>;
+export type Scores = Partial<Record<Bone | Joint, number>>;
 
 /** Score of every bone and height the pose checks, for the side that fits better */
-function boneScores(pose: Pose, worldLandmarks: Landmark[] | undefined): Scores {
+export function boneScores(pose: Pose, worldLandmarks: Landmark[] | undefined): Scores {
     const asShown  = sideScores(pose, worldLandmarks);
     const mirrored = sideScores(mirror(pose), worldLandmarks);
     return Math.min(...Object.values(mirrored)) > Math.min(...Object.values(asShown)) ? mirrored : asShown;
