@@ -1,5 +1,7 @@
 import type {Landmark, NormalizedLandmark} from '@mediapipe/tasks-vision';
 
+const DEPTH_WEIGHT = 0.4;
+
 /** Direction relative to the player's body, does not have to be normalized */
 export type Vec = [number, number, number];
 
@@ -116,11 +118,10 @@ function bodyAxes(l: Landmark[]): Axes {
 }
 
 function boneScore(landmarks: Landmark[], axes: Axes, [from, to]: readonly [number, number], direction: Vec): number {
-    const a = landmarks[from];
-    const b = landmarks[to];
-    const bone = between(a, b);
-    const inBody: Vec = [dot(bone, axes.left), dot(bone, axes.up), dot(bone, axes.forward)];
-    return Math.max(0, 1 - angleBetween(inBody, direction) / MAX_ANGLE);
+    const bone = between(landmarks[from], landmarks[to]);
+    const inBody: Vec = [dot(bone, axes.left), dot(bone, axes.up), dot(bone, axes.forward) * DEPTH_WEIGHT];
+    const target: Vec = [direction[0], direction[1], direction[2] * DEPTH_WEIGHT];
+    return Math.max(0, 1 - angleBetween(inBody, target) / MAX_ANGLE);
 }
 
 /**
