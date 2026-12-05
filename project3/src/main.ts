@@ -322,26 +322,8 @@ function handleVoiceCommand(command: VoiceCommand): void {
     if (command === 'löschen') back();
 }
 
-startBtn.onclick = () => {
-    showScreen('spiel');
+startBtn.onclick = async () => {
     startRoundStats();
-    sfx.gameStart.play();
-};
-
-startBtn.onclick = async () => {
-    showScreen('spiel');
-    keyHint.textContent = 'Sprachsteuerung wird geladen…';
-
-    try {
-        await startVoiceCommands(handleVoiceCommand);
-        keyHint.innerHTML = 'Sage <strong>„einloggen“</strong> oder <strong>„löschen“</strong>';
-    } catch (err) {
-        console.error('Sprachsteuerung Fehler:', err);
-        keyHint.textContent = 'Mikrofon nicht verfügbar · E = einloggen · Z = löschen';
-    }
-};
-
-startBtn.onclick = async () => {
     sfx.gameStart.play();
     showScreen('spiel');
     keyHint.textContent = 'Sprachsteuerung wird geladen…';
