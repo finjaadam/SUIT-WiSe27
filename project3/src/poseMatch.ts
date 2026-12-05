@@ -51,8 +51,8 @@ export type Joint = keyof typeof JOINTS;
 // heights: in torso lengths above the hips, negative is below
 export type Pose = {name: string, image: string, bones: Partial<Record<Bone, Vec>>, heights?: Partial<Record<Joint, number>>};
 
-const MAX_ARM_ANGLE = Math.PI / 2; // 90° Toleranz für Arme
-const MAX_LEG_ANGLE = Math.PI / 4; // 45° Toleranz für Beine (strenger!)
+const MAX_ARM_ANGLE = Math.PI / 2; 
+const MAX_LEG_ANGLE = Math.PI / 3; 
 
 const LEG_BONES = new Set<Bone>(['leftThigh', 'leftShin', 'rightThigh', 'rightShin']);
 
@@ -109,7 +109,7 @@ function otherSide(name: string): string {
 function sideScores(pose: Pose, worldLandmarks: Landmark[] | undefined): Scores {
     const axes = worldLandmarks && bodyAxes(worldLandmarks);
     const scores: Scores = Object.fromEntries(Object.entries(pose.bones).map(([bone, direction]) => {
-        const score = worldLandmarks && axes ? boneScore(worldLandmarks, axes, BONES[bone as Bone], direction) : 0;
+        const score = worldLandmarks && axes ? boneScore(worldLandmarks, axes, bone as Bone, direction) : 0;
         return [bone, score];
     }));
     for (const [joint, height] of Object.entries(pose.heights ?? {})) {
