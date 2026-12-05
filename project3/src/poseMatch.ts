@@ -1,5 +1,7 @@
 import type {Landmark, NormalizedLandmark} from '@mediapipe/tasks-vision';
 
+const DEPTH_WEIGHT = 0.4;
+
 /** Direction relative to the player's body, does not have to be normalized */
 export type Vec = [number, number, number];
 
@@ -25,7 +27,7 @@ const LEFT_ANKLE     = 27;
 const RIGHT_ANKLE    = 28;
 
 // Start and end landmark of each bone
-const BONES = {
+export const BONES = {
     leftUpperArm:  [LEFT_SHOULDER, 13],
     leftForearm:   [13, 15],
     rightUpperArm: [RIGHT_SHOULDER, 14],
@@ -38,13 +40,22 @@ const BONES = {
 export type Bone = keyof typeof BONES;
 
 // Joints whose height a pose can check
-const JOINTS = {leftKnee: LEFT_KNEE, rightKnee: RIGHT_KNEE, leftAnkle: LEFT_ANKLE, rightAnkle: RIGHT_ANKLE} as const;
+export const JOINTS = {
+    leftKnee: LEFT_KNEE,
+    rightKnee: RIGHT_KNEE,
+    leftAnkle: LEFT_ANKLE,
+    rightAnkle: RIGHT_ANKLE,
+} as const;
 export type Joint = keyof typeof JOINTS;
 
 // heights: in torso lengths above the hips, negative is below
 export type Pose = {name: string, image: string, bones: Partial<Record<Bone, Vec>>, heights?: Partial<Record<Joint, number>>};
 
-const MAX_ANGLE = Math.PI / 2;
+const MAX_ARM_ANGLE = Math.PI / 2; 
+const MAX_LEG_ANGLE = Math.PI / 3; 
+
+const LEG_BONES = new Set<Bone>(['leftThigh', 'leftShin', 'rightThigh', 'rightShin']);
+
 const BODY = [...new Set(Object.values(BONES).flat())];
 
 // A joint this far off its height scores 0, in torso lengths
@@ -57,15 +68,28 @@ export function isBodyInFrame(landmarks: NormalizedLandmark[] | undefined): bool
     return !!landmarks && BODY.every(i => landmarks[i].x >= 0 && landmarks[i].x <= 1 && landmarks[i].y >= 0 && landmarks[i].y <= 1);
 }
 
+const LIMBS: Bone[][] = [
+    ['leftUpperArm', 'leftForearm'],   // Linker Arm
+    ['rightUpperArm', 'rightForearm'], // Rechter Arm
+    ['leftThigh', 'leftShin'],         // Linkes Bein
+    ['rightThigh', 'rightShin'],       // Rechtes Bein
+];
+
 // How well the player takes the pose, from 0 to 1
 export function poseScore(pose: Pose, worldLandmarks: Landmark[] | undefined): number {
-    return Math.min(...Object.values(boneScores(pose, worldLandmarks)));
+    const scores = boneScores(pose, worldLandmarks);
+    const limbs = LIMBS
+        .map(bones => bones.flatMap(bone => scores[bone] ?? []))
+        .filter(values => values.length > 0)
+        .map(values => values.reduce((a, b) => a + b) / values.length);
+    const joints = Object.keys(JOINTS).flatMap(joint => scores[joint as Joint] ?? []);
+    return Math.min(...limbs, ...joints);
 }
 
-type Scores = Partial<Record<Bone | Joint, number>>;
+export type Scores = Partial<Record<Bone | Joint, number>>;
 
 /** Score of every bone and height the pose checks, for the side that fits better */
-function boneScores(pose: Pose, worldLandmarks: Landmark[] | undefined): Scores {
+export function boneScores(pose: Pose, worldLandmarks: Landmark[] | undefined): Scores {
     const asShown  = sideScores(pose, worldLandmarks);
     const mirrored = sideScores(mirror(pose), worldLandmarks);
     return Math.min(...Object.values(mirrored)) > Math.min(...Object.values(asShown)) ? mirrored : asShown;
@@ -85,7 +109,7 @@ function otherSide(name: string): string {
 function sideScores(pose: Pose, worldLandmarks: Landmark[] | undefined): Scores {
     const axes = worldLandmarks && bodyAxes(worldLandmarks);
     const scores: Scores = Object.fromEntries(Object.entries(pose.bones).map(([bone, direction]) => {
-        const score = worldLandmarks && axes ? boneScore(worldLandmarks, axes, BONES[bone as Bone], direction) : 0;
+        const score = worldLandmarks && axes ? boneScore(worldLandmarks, axes, bone as Bone, direction) : 0;
         return [bone, score];
     }));
     for (const [joint, height] of Object.entries(pose.heights ?? {})) {
@@ -110,12 +134,19 @@ function bodyAxes(l: Landmark[]): Axes {
     return {left, up, forward};
 }
 
-function boneScore(landmarks: Landmark[], axes: Axes, [from, to]: readonly [number, number], direction: Vec): number {
-    const a = landmarks[from];
-    const b = landmarks[to];
-    const bone = between(a, b);
-    const inBody: Vec = [dot(bone, axes.left), dot(bone, axes.up), dot(bone, axes.forward)];
-    return Math.max(0, 1 - angleBetween(inBody, direction) / MAX_ANGLE);
+function boneScore(
+    landmarks: Landmark[],
+    axes: Axes,
+    boneName: Bone,
+    direction: Vec,
+): number {
+    const [from, to] = BONES[boneName];
+    const bone = between(landmarks[from], landmarks[to]);
+    const inBody: Vec = [dot(bone, axes.left), dot(bone, axes.up), dot(bone, axes.forward) * DEPTH_WEIGHT];
+    const target: Vec = [direction[0], direction[1], direction[2] * DEPTH_WEIGHT];
+    
+    const maxAngle = LEG_BONES.has(boneName) ? MAX_LEG_ANGLE : MAX_ARM_ANGLE;
+    return Math.max(0, 1 - angleBetween(inBody, target) / maxAngle);
 }
 
 /**

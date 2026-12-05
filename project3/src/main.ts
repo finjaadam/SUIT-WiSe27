@@ -2,7 +2,7 @@ import {DrawingUtils, PoseLandmarker, type NormalizedLandmark} from '@mediapipe/
 import {createPoseLandmarker} from '../../shared/poseLandmarker';
 import {PAIRS, createCards, type Card} from './cards';
 import {MemoryGame} from './memory';
-import {MATCH_SCORE, isBodyInFrame, poseScore} from './poseMatch';
+import {BONES, JOINTS, MATCH_SCORE, boneScores, isBodyInFrame, poseScore, type Bone, type Joint} from './poseMatch';
 import {POSES} from './poses';
 import {currentScreen, showScreen} from './screens';
 import { startVoiceCommands, type VoiceCommand } from './speech';
@@ -88,6 +88,7 @@ function renderLoop(): void {
         const timeMs = performance.now();
         const result = poseLandmarker.detectForVideo(video, timeMs);
         drawSkeleton(result.landmarks[0]);
+
         if (currentScreen === 'spiel') {
             //bodyHint.hidden = game.isDone || isBodyInFrame(result.landmarks[0]);
             updateBodyVisibility(game.isDone || isBodyInFrame(result.landmarks[0]), timeMs);
@@ -97,6 +98,11 @@ function renderLoop(): void {
             updateBestPose(scores, timeMs);
             updateHold(scores, timeMs);
         }
+
+        const activeScores = currentScreen === 'spiel' && shownPose >= 0
+            ? boneScores(POSES[shownPose], result.worldLandmarks[0])
+            : undefined;
+        drawSkeleton(result.landmarks[0], activeScores);
     }
     requestAnimationFrame(renderLoop);
 }
@@ -159,17 +165,51 @@ function updateHold(scores: number[], timeMs: number): void {
     });
 }
 
-function drawSkeleton(landmarks: NormalizedLandmark[] | undefined): void {
+function scoreToColor(score: number): string {
+    if (score >= MATCH_SCORE) return '#28a745'; // Grün: passt
+    if (score >= MATCH_SCORE * 0.75) return '#fd7e14'; // Orange: fast dran
+    return '#dc3545'; // Rot: stimmt noch nicht
+}
+
+function drawSkeleton(landmarks: NormalizedLandmark[] | undefined, activeScores?: Partial<Record<Bone | Joint, number>>,): void {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (!landmarks) return;
     drawingUtils.drawConnectors(landmarks, PoseLandmarker.POSE_CONNECTIONS, {
         color: '#00FF00',
         lineWidth: 8,
     });
+
+    drawingUtils.drawConnectors(landmarks, PoseLandmarker.POSE_CONNECTIONS, {
+        color: '#9bb8e8',
+        lineWidth: 6,
+    });
+
+    if (activeScores) {
+        for (const [key, score] of Object.entries(activeScores)) {
+            if (score === undefined) continue;
+            const color = scoreToColor(score);
+
+            if (key in BONES) {
+                const [start, end] = BONES[key as Bone];
+                drawingUtils.drawConnectors(landmarks, [{start, end}], {
+                    color,
+                    lineWidth: 12,
+                });
+            } else if (key in JOINTS) {
+                const jointIdx = JOINTS[key as Joint];
+                drawingUtils.drawLandmarks([landmarks[jointIdx]], {
+                    color,
+                    fillColor: color,
+                    radius: 14,
+                });
+            }
+        }
+    }
+
     drawingUtils.drawLandmarks(landmarks, {
-        color: '#FF0000',
-        fillColor: '#FF0000',
-        radius: 10,
+        color: '#265cc0',
+        fillColor: '#ffffff',
+        radius: 6,
     });
 }
 
@@ -331,26 +371,8 @@ function handleVoiceCommand(command: VoiceCommand): void {
     if (command === 'löschen') back();
 }
 
-startBtn.onclick = () => {
-    showScreen('spiel');
+startBtn.onclick = async () => {
     startRoundStats();
-    sfx.gameStart.play();
-};
-
-startBtn.onclick = async () => {
-    showScreen('spiel');
-    keyHint.textContent = 'Sprachsteuerung wird geladen…';
-
-    try {
-        await startVoiceCommands(handleVoiceCommand);
-        keyHint.innerHTML = 'Sage <strong>„einloggen“</strong> oder <strong>„löschen“</strong>';
-    } catch (err) {
-        console.error('Sprachsteuerung Fehler:', err);
-        keyHint.textContent = 'Mikrofon nicht verfügbar · E = einloggen · Z = löschen';
-    }
-};
-
-startBtn.onclick = async () => {
     sfx.gameStart.play();
     showScreen('spiel');
     keyHint.textContent = 'Sprachsteuerung wird geladen…';
