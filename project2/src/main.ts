@@ -1,11 +1,10 @@
 import {DrawingUtils, PoseLandmarker, type Landmark, type NormalizedLandmark} from '@mediapipe/tasks-vision';
 import {createPoseLandmarker} from '../../shared/poseLandmarker';
 import {BodyLean} from './bodyLean';
-import {catLeanAt} from './catLean';
 import {LeanDebug} from './leanDebug';
 import {OneLegStand} from './oneLegStand';
 import {currentScreen, showScreen} from './screens';
-import {onBallLost, onGoalReached, onTrapReached, resetBall, setBoardTilt, setPaused} from './threejsBase.js';
+import {onGoalReached, onTrapReached, resetBall, setBoardTilt, setPaused} from './threejsBase.js';
 
 const video         = document.getElementById('video')          as HTMLVideoElement;
 const canvas        = document.getElementById('canvas')         as HTMLCanvasElement;
@@ -16,7 +15,7 @@ const ctx           = canvas.getContext('2d')!;
 const drawingUtils  = new DrawingUtils(ctx);
 const oneLegStand   = new OneLegStand();
 const bodyLean      = new BodyLean();
-const catImage      = document.getElementById('cat')            as HTMLImageElement;
+const introVideo    = document.getElementById('intro-video')    as HTMLVideoElement;
 const startButton   = document.getElementById('start-button')   as HTMLButtonElement;
 const gameHint      = document.getElementById('game-hint')      as HTMLHeadingElement;
 const pauseScreen   = document.getElementById('pause')          as HTMLDivElement;
@@ -27,7 +26,6 @@ const PAUSE_DELAY_MS = 2000;
 let poseLandmarker: PoseLandmarker;
 let leanDebug: LeanDebug;
 let lastVideoTime = -1;
-let introStartMs = 0;
 let pauseStartMs: number | undefined;
 
 const goalFeedback = document.getElementById('goal-feedback') as HTMLDivElement;
@@ -65,7 +63,6 @@ function renderLoop(): void {
 
         drawSkeleton(landmarks);
         if (currentScreen === 'start') updateStartScreen(landmarks, timeMs);
-        if (currentScreen === 'intro') updateIntro(timeMs);
         if (currentScreen === 'spiel') updateGame(landmarks, result.worldLandmarks[0], timeMs);
     }
     requestAnimationFrame(renderLoop);
@@ -83,23 +80,14 @@ function updateStartScreen(landmarks: NormalizedLandmark[] | undefined, timeMs: 
 }
 
 async function startIntro(): Promise<void> {
-    await playCatFromStart();
+    introVideo.currentTime = 0;
+    await introVideo.play().catch(err => console.error(err));
     showScreen('intro');
-}
-
-/**
- * The GIF runs on its own and falls behind when the browser stalls, e.g. when
- * the trap sound plays, so cat and board start over together.
- */
-async function playCatFromStart(): Promise<void> {
-    // A new URL is the only way to restart a GIF, the board starts once it is loaded
-    catImage.src = `img/cat_intro.gif?t=${Date.now()}`;
-    await catImage.decode().catch(() => {});
-    introStartMs = performance.now();
 }
 
 /** The player only has to stand on one leg after pressing start, not during the intro */
 function showStartScreen(): void {
+    introVideo.pause();
     startProgress.style.width = '0';
     showScreen('start');
 }
@@ -146,11 +134,6 @@ function updatePause(landmarks: NormalizedLandmark[] | undefined, timeMs: number
     return pauseStartMs !== undefined;
 }
 
-/** The cat shows how to steer, afterwards the player stands on one leg to take over the board */
-function updateIntro(timeMs: number): void {
-    setBoardTilt(catLeanAt(timeMs - introStartMs));
-}
-
 function drawSkeleton(landmarks: NormalizedLandmark[] | undefined): void {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (!landmarks) return;
@@ -183,10 +166,6 @@ function playNegativeSound(): void {
         console.error('Fehler beim Abspielen von failAudio:', err);
     });
 }
-
-onBallLost(() => {
-    if (currentScreen === 'intro') playCatFromStart();
-});
 
 onTrapReached(() => {
     if (!roundFinished) {
