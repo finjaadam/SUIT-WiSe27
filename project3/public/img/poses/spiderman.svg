@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 440">
+  <rect x="4" y="4" width="292" height="432" rx="24" fill="#fff" stroke="#77a6f3" stroke-width="6"/>
+  <g fill="none" stroke="#265cc0" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="122" cy="158" r="28"/>
+    <path d="M122 186 L127 205"/>
+    <path d="M97 203 L157 207 L150 311 L114 309 Z"/>
+    <path d="M97 203 L52 195 L42 145"/>
+    <path d="M157 207 L170 262 L176 322"/>
+    <path d="M114 309 L74 345 L82 400"/>
+    <path d="M150 311 L206 355 L262 400"/>
+  </g>
+  <!-- Joints like the landmarks of the tracking -->
+  <g fill="#fff" stroke="#265cc0" stroke-width="3">
+    <circle cx="97" cy="203" r="5"/>
+    <circle cx="157" cy="207" r="5"/>
+    <circle cx="114" cy="309" r="5"/>
+    <circle cx="150" cy="311" r="5"/>
+    <circle cx="52" cy="195" r="5"/>
+    <circle cx="42" cy="145" r="5"/>
+    <circle cx="170" cy="262" r="5"/>
+    <circle cx="176" cy="322" r="5"/>
+    <circle cx="74" cy="345" r="5"/>
+    <circle cx="82" cy="400" r="5"/>
+    <circle cx="206" cy="355" r="5"/>
+    <circle cx="262" cy="400" r="5"/>
+  </g>
+</svg>

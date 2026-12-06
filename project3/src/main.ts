@@ -2,7 +2,7 @@ import {DrawingUtils, PoseLandmarker, type NormalizedLandmark} from '@mediapipe/
 import {createPoseLandmarker} from '../../shared/poseLandmarker';
 import {PAIRS, createCards, type Card} from './cards';
 import {MemoryGame} from './memory';
-import {MATCH_SCORE, isBodyInFrame, poseScore} from './poseMatch';
+import {BONES, JOINTS, MATCH_SCORE, boneScores, isBodyInFrame, poseScore, type Bone, type Joint} from './poseMatch';
 import {POSES} from './poses';
 import {currentScreen, showScreen} from './screens';
 import { startVoiceCommands, type VoiceCommand } from './speech';
@@ -92,6 +92,7 @@ function renderLoop(): void {
         const timeMs = performance.now();
         const result = poseLandmarker.detectForVideo(video, timeMs);
         drawSkeleton(result.landmarks[0]);
+
         if (currentScreen === 'spiel') {
             //bodyHint.hidden = game.isDone || isBodyInFrame(result.landmarks[0]);
             updateBodyVisibility(game.isDone || isBodyInFrame(result.landmarks[0]), timeMs);
@@ -101,6 +102,11 @@ function renderLoop(): void {
             updateBestPose(scores, timeMs);
             updateHold(scores, timeMs);
         }
+
+        const activeScores = currentScreen === 'spiel' && shownPose >= 0
+            ? boneScores(POSES[shownPose], result.worldLandmarks[0])
+            : undefined;
+        drawSkeleton(result.landmarks[0], activeScores);
     }
     requestAnimationFrame(renderLoop);
 }
@@ -163,17 +169,51 @@ function updateHold(scores: number[], timeMs: number): void {
     });
 }
 
-function drawSkeleton(landmarks: NormalizedLandmark[] | undefined): void {
+function scoreToColor(score: number): string {
+    if (score >= MATCH_SCORE) return '#28a745'; // Grün: passt
+    if (score >= MATCH_SCORE * 0.75) return '#fd7e14'; // Orange: fast dran
+    return '#dc3545'; // Rot: stimmt noch nicht
+}
+
+function drawSkeleton(landmarks: NormalizedLandmark[] | undefined, activeScores?: Partial<Record<Bone | Joint, number>>,): void {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (!landmarks) return;
     drawingUtils.drawConnectors(landmarks, PoseLandmarker.POSE_CONNECTIONS, {
         color: '#00FF00',
         lineWidth: 8,
     });
+
+    drawingUtils.drawConnectors(landmarks, PoseLandmarker.POSE_CONNECTIONS, {
+        color: '#9bb8e8',
+        lineWidth: 6,
+    });
+
+    if (activeScores) {
+        for (const [key, score] of Object.entries(activeScores)) {
+            if (score === undefined) continue;
+            const color = scoreToColor(score);
+
+            if (key in BONES) {
+                const [start, end] = BONES[key as Bone];
+                drawingUtils.drawConnectors(landmarks, [{start, end}], {
+                    color,
+                    lineWidth: 12,
+                });
+            } else if (key in JOINTS) {
+                const jointIdx = JOINTS[key as Joint];
+                drawingUtils.drawLandmarks([landmarks[jointIdx]], {
+                    color,
+                    fillColor: color,
+                    radius: 14,
+                });
+            }
+        }
+    }
+
     drawingUtils.drawLandmarks(landmarks, {
-        color: '#FF0000',
-        fillColor: '#FF0000',
-        radius: 10,
+        color: '#265cc0',
+        fillColor: '#ffffff',
+        radius: 6,
     });
 }
 
@@ -185,6 +225,7 @@ function render(): void {
         card.classList.toggle('flipped', open);
         card.classList.toggle('found', found);
         card.classList.toggle('disabled', !open && !found && !game.isSelectable(slot));
+        card.style.gridArea = open ? '' : card.dataset.slotArea!;
     });
 }
 
@@ -280,10 +321,12 @@ function withTransition(update: () => void): void {
 // on the back its question or answer
 const cardEls = POSES.map((pose, i) => {
     const {side, text} = game.cards[i];
+    const row = Math.floor(i / 2);
     const card = document.createElement('div');
     card.className = 'pose-card';
-    // Questions and answers alternate, see questionsLeft, and fill their side row by row
-    card.style.gridArea = `${side === 'question' ? 'q' : 'a'}${Math.floor(i / 2)}`;
+    card.dataset.side = side;
+    card.dataset.slotArea = `${side === 'question' ? 'q' : 'a'}${row}`;
+    card.style.gridArea = card.dataset.slotArea;
     card.innerHTML = `
         <div class="card-inner">
             <div class="card-front">
@@ -298,7 +341,13 @@ const cardEls = POSES.map((pose, i) => {
                 <p></p>
             </div>
         </div>`;
-    card.querySelector('.card-back p')!.textContent = text;
+
+    const textEl = card.querySelector('.card-back p')!;
+    textEl.textContent = text;
+    if (text.length <= 35) {
+        textEl.classList.add('short-text');
+    }
+
     poseCards.append(card);
     return card;
 });
@@ -342,9 +391,9 @@ function handleVoiceCommand(command: VoiceCommand): void {
 }
 
 startBtn.onclick = async () => {
+    startRoundStats();
     sfx.gameStart.play();
     showScreen('spiel');
-    startRoundStats();
     voiceStatus.textContent = 'Sprachsteuerung wird geladen…';
 
     try {

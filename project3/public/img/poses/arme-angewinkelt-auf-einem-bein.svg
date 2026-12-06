@@ -2,12 +2,26 @@
   <rect x="4" y="4" width="292" height="432" rx="24" fill="#fff" stroke="#77a6f3" stroke-width="6"/>
   <g fill="none" stroke="#265cc0" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
     <circle cx="150" cy="120" r="28"/>
-    <!-- The torso is hidden behind the crossed forearms -->
-    <path d="M150 148 V216 M150 244 V275"/>
-    <!-- Shoulders and upper arms close to the body -->
-    <path d="M150 165 H112 V238 M150 165 H188 V238"/>
-    <path d="M188 238 L104 222 M112 238 L196 222"/>
-    <path d="M150 275 L140 400"/>
-    <path d="M150 275 L198 295 L198 355"/>
+    <path d="M150 148 L150 165"/>
+    <path d="M120 165 L180 165 L168 275 L132 275 Z"/>
+    <path d="M120 165 L116 235 L196 218"/>
+    <path d="M180 165 L184 235 L104 218"/>
+    <path d="M132 275 L134 338 L136 400"/>
+    <path d="M168 275 L208 292 L208 352"/>
+  </g>
+  <!-- Joints like the landmarks of the tracking -->
+  <g fill="#fff" stroke="#265cc0" stroke-width="3">
+    <circle cx="120" cy="165" r="5"/>
+    <circle cx="180" cy="165" r="5"/>
+    <circle cx="132" cy="275" r="5"/>
+    <circle cx="168" cy="275" r="5"/>
+    <circle cx="116" cy="235" r="5"/>
+    <circle cx="196" cy="218" r="5"/>
+    <circle cx="184" cy="235" r="5"/>
+    <circle cx="104" cy="218" r="5"/>
+    <circle cx="134" cy="338" r="5"/>
+    <circle cx="136" cy="400" r="5"/>
+    <circle cx="208" cy="292" r="5"/>
+    <circle cx="208" cy="352" r="5"/>
   </g>
 </svg>

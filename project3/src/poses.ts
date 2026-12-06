@@ -43,15 +43,15 @@ export const POSES: Pose[] = [
         rightUpperArm: sum(DOWN, RIGHT), rightForearm: sum(DOWN, LEFT),
         ...LEGS_WIDE,
     }},
-    {name: 'Arme auf einer Seite', image: 'img/poses/arme-auf-einer-seite.svg', bones: {
-        leftUpperArm: sum(UP, LEFT), leftForearm: sum(UP, LEFT),
-        rightUpperArm: sum(DOWN, LEFT),
-        ...LEGS_DOWN,
+    {name: 'Flamingo', image: 'img/poses/flamingo.svg', heights: {leftKnee: -0.3}, bones: {
+        leftUpperArm: LEFT, leftForearm: UP,
+        rightUpperArm: RIGHT, rightForearm: RIGHT,
+        rightThigh: DOWN, rightShin: DOWN,
     }},
-    {name: 'Bogenschütze', image: 'img/poses/bogenschuetze.svg', bones: {
-        leftUpperArm: LEFT, leftForearm: LEFT,
-        // Drawn back to the chin at shoulder height
-        rightUpperArm: RIGHT, rightForearm: sum(LEFT, LEFT, UP),
-        ...LEGS_WIDE,
+    {name: 'Spiderman', image: 'img/poses/spiderman.svg', bones: {
+        leftUpperArm: LEFT, leftForearm: UP,
+        rightUpperArm: DOWN, rightForearm: DOWN,
+        leftThigh: sum(DOWN, LEFT), leftShin: DOWN,
+        rightThigh: sum(DOWN, RIGHT), rightShin: sum(DOWN, RIGHT),
     }},
 ];
