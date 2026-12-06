@@ -283,7 +283,7 @@
         animation-duration: 0.7s;
       }
 
-      #memory-done, #wrong-pair {
+      #memory-done, #wrong-pair, #pair-hint {
         position: absolute;
         top: 50%;
         left: 50%;
@@ -309,19 +309,64 @@
         border-color: #dc3545;
       }
 
-      #memory-done[hidden], #wrong-pair[hidden] {
+      #pair-hint {
+        color: #856404;
+        background: rgba(255, 243, 205, 0.95);
+        border-color: #ffc107;
+      }
+
+      #memory-done[hidden], #wrong-pair[hidden], #pair-hint[hidden] {
         display: none;
       }
 
+      /* Die Sprachbefehle stehen dauerhaft unten, falls jemand sie vergisst */
       #key-hint {
         position: absolute;
         bottom: 2vh;
         left: 50%;
         transform: translateX(-50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.8vh;
         margin: 0;
-        font-size: 2vh;
         color: #77a6f3;
         z-index: 2;
+      }
+
+      #commands {
+        display: flex;
+        align-items: center;
+        gap: 1.5vw;
+        font-size: 3vh;
+      }
+
+      .command {
+        padding: 0.6vh 1.5vw;
+        font-weight: bold;
+        color: #1f4e9c;
+        background: rgba(255, 255, 255, 0.9);
+        border: 2px solid #77a6f3;
+        border-radius: 999px;
+        white-space: nowrap;
+        transition: background 0.2s, color 0.2s, transform 0.2s;
+      }
+
+      /* Kurz hervorgehoben, wenn der Befehl erkannt und ausgeführt wurde */
+      .command.recognized {
+        color: #fff;
+        background: #28a745;
+        border-color: #28a745;
+        transform: scale(1.1);
+      }
+
+      #voice-status {
+        margin: 0;
+        font-size: 2vh;
+      }
+
+      #voice-status:empty {
+        display: none;
       }
 
       .pose-ring {
@@ -377,7 +422,7 @@
       <h1>Löse das Frage-Antwort-Memory</h1>
       <ul>
         <li>Drehe die Karten um, indem du die Posen einnimmst</li>
-        <li>Logge die Frage-Antwort-Paare ein, indem du laut „einloggen“ sagst, und sage „löschen“, wenn du neue Karten auswählen möchtest</li>
+        <li>Logge die Frage-Antwort-Paare ein, indem du laut „einloggen“ sagst, und sage „zurückdrehen“, wenn du neue Karten auswählen möchtest</li>
       </ul>
       <button id="start" disabled>Modell wird geladen…</button>
     </section>
@@ -386,8 +431,17 @@
       <h1 id="body-hint" hidden>Stell dich so hin, dass du von Kopf bis Fuß zu sehen bist.</h1>
       <h1 id="memory-done" hidden>Alle Paare gefunden!</h1>
       <h1 id="wrong-pair" hidden>Leider nicht korrekt</h1>
+      <h1 id="pair-hint" hidden>Du kannst nur Paare einloggen. Decke eine zweite Karte auf.</h1>
       <div id="found-pairs"></div>
-      <p id="key-hint">Sage <strong>„einloggen“</strong> oder <strong>„löschen“</strong></p>
+      <div id="key-hint">
+        <div id="commands">
+          <span>Sage</span>
+          <span class="command" data-command="einloggen">„einloggen“</span>
+          <span>oder</span>
+          <span class="command" data-command="zurückdrehen">„zurückdrehen“</span>
+        </div>
+        <p id="voice-status"></p>
+      </div>
       <div id="pose-cards">
         <h2 class="side-heading" style="grid-area: questions">Fragen</h2>
         <h2 class="side-heading" style="grid-area: answers">Antworten</h2>
