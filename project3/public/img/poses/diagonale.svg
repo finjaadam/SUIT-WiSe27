@@ -2,8 +2,26 @@
   <rect x="4" y="4" width="292" height="432" rx="24" fill="#fff" stroke="#77a6f3" stroke-width="6"/>
   <g fill="none" stroke="#265cc0" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
     <circle cx="150" cy="120" r="28"/>
-    <path d="M150 148 V275"/>
-    <path d="M65 80 L235 250"/>
-    <path d="M150 275 L128 400 M150 275 L172 400"/>
+    <path d="M150 148 L150 165"/>
+    <path d="M120 165 L180 165 L168 275 L132 275 Z"/>
+    <path d="M120 165 L85 130 L50 95"/>
+    <path d="M180 165 L215 200 L250 235"/>
+    <path d="M132 275 L130 338 L128 400"/>
+    <path d="M168 275 L170 338 L172 400"/>
+  </g>
+  <!-- Joints like the landmarks of the tracking -->
+  <g fill="#fff" stroke="#265cc0" stroke-width="3">
+    <circle cx="120" cy="165" r="5"/>
+    <circle cx="180" cy="165" r="5"/>
+    <circle cx="132" cy="275" r="5"/>
+    <circle cx="168" cy="275" r="5"/>
+    <circle cx="85" cy="130" r="5"/>
+    <circle cx="50" cy="95" r="5"/>
+    <circle cx="215" cy="200" r="5"/>
+    <circle cx="250" cy="235" r="5"/>
+    <circle cx="130" cy="338" r="5"/>
+    <circle cx="128" cy="400" r="5"/>
+    <circle cx="170" cy="338" r="5"/>
+    <circle cx="172" cy="400" r="5"/>
   </g>
 </svg>

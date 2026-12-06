@@ -2,12 +2,26 @@
   <rect x="4" y="4" width="292" height="432" rx="24" fill="#fff" stroke="#77a6f3" stroke-width="6"/>
   <g fill="none" stroke="#265cc0" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
     <circle cx="150" cy="120" r="28"/>
-    <path d="M150 148 V275"/>
-    <!-- One arm flexed like showing the biceps, the other stretched out to the side -->
-    <path d="M150 165 H90 V100"/>
-    <path d="M150 165 H270"/>
-    <!-- Standing on one leg, the other knee raised -->
-    <path d="M150 275 L160 400"/>
-    <path d="M150 275 L102 295 L102 355"/>
+    <path d="M150 148 L150 165"/>
+    <path d="M120 165 L180 165 L168 275 L132 275 Z"/>
+    <path d="M120 165 L62 165 L62 105"/>
+    <path d="M180 165 L225 165 L270 165"/>
+    <path d="M132 275 L90 292 L90 352"/>
+    <path d="M168 275 L170 338 L172 400"/>
+  </g>
+  <!-- Joints like the landmarks of the tracking -->
+  <g fill="#fff" stroke="#265cc0" stroke-width="3">
+    <circle cx="120" cy="165" r="5"/>
+    <circle cx="180" cy="165" r="5"/>
+    <circle cx="132" cy="275" r="5"/>
+    <circle cx="168" cy="275" r="5"/>
+    <circle cx="62" cy="165" r="5"/>
+    <circle cx="62" cy="105" r="5"/>
+    <circle cx="225" cy="165" r="5"/>
+    <circle cx="270" cy="165" r="5"/>
+    <circle cx="90" cy="292" r="5"/>
+    <circle cx="90" cy="352" r="5"/>
+    <circle cx="170" cy="338" r="5"/>
+    <circle cx="172" cy="400" r="5"/>
   </g>
 </svg>

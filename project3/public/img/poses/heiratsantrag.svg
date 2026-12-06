@@ -2,12 +2,26 @@
   <rect x="4" y="4" width="292" height="432" rx="24" fill="#fff" stroke="#77a6f3" stroke-width="6"/>
   <g fill="none" stroke="#265cc0" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
     <circle cx="150" cy="155" r="28"/>
-    <path d="M150 183 V310"/>
-    <path d="M150 200 L92 280"/>
-    <path d="M150 200 L192 262 L200 330"/>
-    <!-- Kneeling leg, the shin lies on the ground behind -->
-    <path d="M150 310 L118 400 H80"/>
-    <!-- Front leg with the foot on the ground -->
-    <path d="M150 310 L205 335 L205 400"/>
+    <path d="M150 183 L150 200"/>
+    <path d="M120 200 L180 200 L168 310 L132 310 Z"/>
+    <path d="M120 200 L104 250 L94 297"/>
+    <path d="M180 200 L198 256 L205 322"/>
+    <path d="M132 310 L118 400 L76 400"/>
+    <path d="M168 310 L214 330 L214 400"/>
+  </g>
+  <!-- Joints like the landmarks of the tracking -->
+  <g fill="#fff" stroke="#265cc0" stroke-width="3">
+    <circle cx="120" cy="200" r="5"/>
+    <circle cx="180" cy="200" r="5"/>
+    <circle cx="132" cy="310" r="5"/>
+    <circle cx="168" cy="310" r="5"/>
+    <circle cx="104" cy="250" r="5"/>
+    <circle cx="94" cy="297" r="5"/>
+    <circle cx="198" cy="256" r="5"/>
+    <circle cx="205" cy="322" r="5"/>
+    <circle cx="118" cy="400" r="5"/>
+    <circle cx="76" cy="400" r="5"/>
+    <circle cx="214" cy="330" r="5"/>
+    <circle cx="214" cy="400" r="5"/>
   </g>
 </svg>
