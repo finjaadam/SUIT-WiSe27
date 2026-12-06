@@ -11,6 +11,8 @@ const RIGHT_ANKLE    = 28;
 const REQUIRED = [LEFT_SHOULDER, RIGHT_SHOULDER, LEFT_HIP, RIGHT_HIP, LEFT_KNEE, RIGHT_KNEE];
 
 const MIN_VISIBILITY = 0.5;
+// Once on one leg, a hidden leg still counts: while leaning, it is often behind the body
+const KEEP_MIN_VISIBILITY = 0.2;
 // Smaller torsos (fraction of image height) are measurement errors
 const MIN_TORSO = 0.05;
 // Height differences in torso lengths from which a leg counts as lifted:
@@ -18,7 +20,7 @@ const MIN_TORSO = 0.05;
 const MIN_ANKLE_LIFT = 0.3;
 const MIN_KNEE_LIFT  = 0.2;
 // Once on one leg, smaller lifts still count, so values around the threshold do not flicker
-const KEEP_FACTOR = 0.7;
+const KEEP_FACTOR = 0.5;
 const HOLD_MS = 3000;
 // Short tracking dropouts within this time do not reset the hold
 const GRACE_MS = 500;
@@ -38,7 +40,7 @@ export class OneLegStand {
 
     /** Returns how long the pose has been held, from 0 to 1 (= long enough) */
     update(landmarks: NormalizedLandmark[] | undefined, timeMs: number): number {
-        this.posture = detectPosture(landmarks, this.posture === 'oneLeg' ? KEEP_FACTOR : 1);
+        this.posture = detectPosture(landmarks, this.posture === 'oneLeg');
 
         if (this.posture === 'oneLeg') {
             this.holdStartMs ??= timeMs;
@@ -57,23 +59,25 @@ export class OneLegStand {
     }
 }
 
-function detectPosture(landmarks: NormalizedLandmark[] | undefined, thresholdFactor: number): Posture {
-    if (!landmarks || REQUIRED.some(i => landmarks[i].visibility < MIN_VISIBILITY)) return 'notVisible';
+function detectPosture(landmarks: NormalizedLandmark[] | undefined, keep: boolean): Posture {
+    const thresholdFactor = keep ? KEEP_FACTOR : 1;
+    const minVisibility   = keep ? KEEP_MIN_VISIBILITY : MIN_VISIBILITY;
+    if (!landmarks || REQUIRED.some(i => landmarks[i].visibility < minVisibility)) return 'notVisible';
 
     const shoulderY = (landmarks[LEFT_SHOULDER].y + landmarks[RIGHT_SHOULDER].y) / 2;
     const hipY      = (landmarks[LEFT_HIP].y + landmarks[RIGHT_HIP].y) / 2;
     const torso     = hipY - shoulderY;
     if (torso < MIN_TORSO) return 'notVisible';
 
-    const kneeLift = heightDifference(landmarks[LEFT_KNEE], landmarks[RIGHT_KNEE]) / torso;
+    const kneeLift = heightDifference(landmarks[LEFT_KNEE], landmarks[RIGHT_KNEE], minVisibility) / torso;
     if (kneeLift >= MIN_KNEE_LIFT * thresholdFactor) return 'oneLeg';
 
-    const ankleLift = heightDifference(landmarks[LEFT_ANKLE], landmarks[RIGHT_ANKLE]) / torso;
+    const ankleLift = heightDifference(landmarks[LEFT_ANKLE], landmarks[RIGHT_ANKLE], minVisibility) / torso;
     return ankleLift >= MIN_ANKLE_LIFT * thresholdFactor ? 'oneLeg' : 'twoLegs';
 }
 
 /** 0 if one of the points is not visible */
-function heightDifference(a: NormalizedLandmark, b: NormalizedLandmark): number {
-    if (a.visibility < MIN_VISIBILITY || b.visibility < MIN_VISIBILITY) return 0;
+function heightDifference(a: NormalizedLandmark, b: NormalizedLandmark, minVisibility: number): number {
+    if (a.visibility < minVisibility || b.visibility < minVisibility) return 0;
     return Math.abs(a.y - b.y);
 }

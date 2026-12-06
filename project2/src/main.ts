@@ -103,7 +103,7 @@ function startGame(timeMs: number): void {
 function updateGame(landmarks: NormalizedLandmark[] | undefined, worldLandmarks: Landmark[] | undefined, timeMs: number): void {
     if (updatePause(landmarks, timeMs)) return;
     // The board stays flat until the player's upright posture is known
-    setBoardTilt(bodyLean.update(worldLandmarks, timeMs));
+    setBoardTilt(bodyLean.update(landmarks, worldLandmarks, video.videoWidth / video.videoHeight, timeMs));
     gameHint.hidden = !bodyLean.isCalibrating;
     leanDebug.update(landmarks, worldLandmarks, bodyLean.isCalibrating);
 }
@@ -129,6 +129,7 @@ function updatePause(landmarks: NormalizedLandmark[] | undefined, timeMs: number
         gameStartTime += timeMs - pauseStartMs;
         pauseStartMs = undefined;
         setPaused(false);
+        bodyLean.calibrate(timeMs);
     }
     pauseScreen.hidden = pauseStartMs === undefined;
     return pauseStartMs !== undefined;

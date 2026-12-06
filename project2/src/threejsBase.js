@@ -31,7 +31,7 @@ export function setPaused(value) {
 
 export function setBoardTilt({forward, left}) {
     const MAX_TILT = 0.25;
-    targetTilt.pitch = forward * MAX_TILT;
+    targetTilt.pitch = -forward * MAX_TILT;
     targetTilt.roll  = left * MAX_TILT;
 }
 
@@ -62,7 +62,7 @@ function main() {
         defaultMaterial,
         defaultMaterial,
         {
-            friction: 0.5,    // Reibung
+            friction: 0.3,    // Reibung
             restitution: 0.0, // Elastizität auf 0 gegen Hoppeln
         }
     );
@@ -162,8 +162,8 @@ function main() {
         mass: 1,
         shape: ballShape,
         position: new CANNON.Vec3(0, 3, 1), 
-        linearDamping: 0.2,
-        angularDamping: 0.6, 
+        linearDamping: 0.05,
+        angularDamping: 0.1,
     });
     world.addBody(ballBody);
 
@@ -187,6 +187,9 @@ function main() {
     scene.add(ambientLight);
 
     const currentTilt = { pitch: 0, roll: 0 };
+    const TILT_SMOOTHING_S = 0.08;
+    const MAX_TILT_SPEED    = 0.8;
+    const MAX_BALL_UP_SPEED = 1.5;
 
     renderer.setSize(window.innerWidth, window.innerHeight);
 
@@ -198,12 +201,15 @@ function main() {
         const deltaTime = Math.min(timer.getDelta(), 0.1); 
 
         if (!paused) {
-            currentTilt.pitch += (targetTilt.pitch - currentTilt.pitch) * 0.1;
-            currentTilt.roll += (targetTilt.roll - currentTilt.roll) * 0.1;
+            const follow = 1 - Math.exp(-deltaTime / TILT_SMOOTHING_S);
+            const step = diff => Math.max(-MAX_TILT_SPEED * deltaTime, Math.min(MAX_TILT_SPEED * deltaTime, diff * follow));
+            currentTilt.pitch += step(targetTilt.pitch - currentTilt.pitch);
+            currentTilt.roll += step(targetTilt.roll - currentTilt.roll);
 
             plateBody.quaternion.setFromEuler(currentTilt.pitch, 0, currentTilt.roll);
 
             world.step(1 / 120, deltaTime, 5);
+            ballBody.velocity.y = Math.min(ballBody.velocity.y, MAX_BALL_UP_SPEED);
         }
 
         plate.position.copy(plateBody.position);
