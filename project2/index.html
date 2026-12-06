@@ -78,7 +78,7 @@
         z-index: 1;
       }
 
-      body:is([data-screen="laden"], [data-screen="start"]) #base {
+      body:is([data-screen="laden"], [data-screen="intro"], [data-screen="start"]) #base {
         display: none;
       }
 
@@ -211,12 +211,13 @@
         color: #174ea6;
       }
 
-      #cat {
+      #intro-video {
         position: absolute;
-        right: 4vw;
-        bottom: 0;
-        height: 65vh;
-        z-index: 2;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        object-fit: cover;
+        background: black;
       }
 
       .progress {
@@ -246,7 +247,7 @@
     <section data-screen="intro" hidden>
       <h1>Neige deinen Oberkörper um das Brett zu steuern</h1>
       <button id="start-button">Start</button>
-      <img id="cat" src="img/cat_intro.gif" alt="Katze auf einem Bein neigt den Oberkörper nach vorne, hinten, links und rechts">
+      <video id="intro-video" src="img/intro.webm" muted loop playsinline aria-label="Katze auf einem Bein neigt den Oberkörper nach vorne, hinten, links und rechts, das Brett kippt mit"></video>
     </section>
 
     <section data-screen="start" hidden>
