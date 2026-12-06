@@ -3,7 +3,11 @@
   <g fill="none" stroke="#265cc0" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
     <circle cx="150" cy="120" r="28"/>
     <path d="M150 148 V275"/>
-    <path d="M150 165 L65 80 M150 165 L65 250"/>
-    <path d="M150 275 L128 400 M150 275 L172 400"/>
+    <!-- One arm flexed like showing the biceps, the other stretched out to the side -->
+    <path d="M150 165 H90 V100"/>
+    <path d="M150 165 H270"/>
+    <!-- Standing on one leg, the other knee raised -->
+    <path d="M150 275 L160 400"/>
+    <path d="M150 275 L102 295 L102 355"/>
   </g>
 </svg>
