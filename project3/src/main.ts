@@ -17,8 +17,10 @@ const poseCards    = document.getElementById('pose-cards') as HTMLDivElement;
 const bestPose     = document.getElementById('best-pose')  as HTMLImageElement;
 const foundPairs   = document.getElementById('found-pairs') as HTMLDivElement;
 const memoryDone   = document.getElementById('memory-done') as HTMLHeadingElement;
-const keyHint = document.querySelector<HTMLParagraphElement>('#key-hint')!;
+const keyHint      = document.getElementById('key-hint') as HTMLDivElement;
+const voiceStatus  = document.getElementById('voice-status') as HTMLParagraphElement;
 const wrongPair    = document.getElementById('wrong-pair') as HTMLHeadingElement;
+const pairHint     = document.getElementById('pair-hint') as HTMLHeadingElement;
 const resultText   = document.getElementById('ergebnis-text') as HTMLParagraphElement;
 const ctx          = canvas.getContext('2d')!;
 const drawingUtils = new DrawingUtils(ctx);
@@ -49,6 +51,8 @@ const smoothScores: number[] = POSES.map(() => 0);
 
 let feedbackTimeout: number | undefined;
 let wrongPairTimeout: number | undefined;
+let pairHintTimeout: number | undefined;
+const recognizedTimeouts = new Map<HTMLElement, number>();
 let failedAttempts = 0;
 let gameStartTime = 0;
 
@@ -225,20 +229,28 @@ function render(): void {
     });
 }
 
-function logIn(): void {
+function flash(element: HTMLElement, timeout: number | undefined): number {
+    element.hidden = false;
+    window.clearTimeout(timeout);
+    return window.setTimeout(() => element.hidden = true, 2000);
+}
+
+function logIn(): boolean {
+    // Without an open card there is nothing to log in, so the command is ignored
+    if (game.open.length === 0) return false;
+    if (game.open.length === 1) {
+        sfx.login.play();
+        pairHintTimeout = flash(pairHint, pairHintTimeout);
+        return false;
+    }
     const open = [...game.open];
     const result = game.logIn();
-    if (result === 'incomplete') {
-        sfx.login.play();
-        return;
-    }
     if (result === 'noMatch') {
         sfx.wrong.play();
         failedAttempts++;
-        wrongPair.hidden = false;
-        window.clearTimeout(wrongPairTimeout);
-        wrongPairTimeout = window.setTimeout(() => wrongPair.hidden = true, 2000);
-        return render();
+        wrongPairTimeout = flash(wrongPair, wrongPairTimeout);
+        render();
+        return true;
     }
     sfx.correct.play();
     // The two cards slide from the table to the edge
@@ -249,6 +261,7 @@ function logIn(): void {
         render();
     });
     if (game.isDone) onMemoryDone();
+    return true;
 }
 
 function startRoundStats(): void {
@@ -276,10 +289,13 @@ function formatDuration(durationMs: number): string {
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} Minuten`;
 }
 
-function back(): void {
+/** Turns the open cards back. Returns false if no card was open */
+function back(): boolean {
+    if (game.open.length === 0) return false;
     game.back();
     sfx.back.play();
     render();
+    return true;
 }
 
 /** Lists a found pair at the edge, question first */
@@ -362,27 +378,30 @@ document.addEventListener('keydown', event => {
 function handleVoiceCommand(command: VoiceCommand): void {
     if (currentScreen !== 'spiel') return;
 
-    keyHint.innerHTML = `Erkannt: <strong>„${command}“</strong>`;
-    setTimeout(() => {
-        keyHint.innerHTML = 'Sage <strong>„einloggen“</strong> oder <strong>„löschen“</strong>';
-    }, 1500);
+    const applied = command === 'einloggen' ? logIn() : back();
+    // Ignored commands are not confirmed, so a false trigger goes unnoticed
+    if (!applied) return;
 
-    if (command === 'einloggen') logIn();
-    if (command === 'löschen') back();
+    // The command stays visible and is briefly highlighted as confirmation
+    const chip = keyHint.querySelector<HTMLElement>(`[data-command="${command}"]`);
+    if (!chip) return;
+    chip.classList.add('recognized');
+    window.clearTimeout(recognizedTimeouts.get(chip));
+    recognizedTimeouts.set(chip, window.setTimeout(() => chip.classList.remove('recognized'), 1500));
 }
 
 startBtn.onclick = async () => {
     startRoundStats();
     sfx.gameStart.play();
     showScreen('spiel');
-    keyHint.textContent = 'Sprachsteuerung wird geladen…';
+    voiceStatus.textContent = 'Sprachsteuerung wird geladen…';
 
     try {
         await startVoiceCommands(handleVoiceCommand);
-        keyHint.innerHTML = 'Sage <strong>„einloggen“</strong> oder <strong>„löschen“</strong>';
+        voiceStatus.textContent = '';
     } catch (err) {
         console.error('Sprachsteuerung Fehler:', err);
-        keyHint.textContent = 'Mikrofon nicht verfügbar · E = einloggen · Z = löschen';
+        voiceStatus.textContent = 'Mikrofon nicht verfügbar · Tasten: E = einloggen · Z = zurückdrehen';
     }
 };
 
