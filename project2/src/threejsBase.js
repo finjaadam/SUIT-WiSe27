@@ -30,7 +30,7 @@ export function setPaused(value) {
 }
 
 export function setBoardTilt({forward, left}) {
-    const MAX_TILT = 0.25;
+    const MAX_TILT = 0.35;
     targetTilt.pitch = -forward * MAX_TILT;
     targetTilt.roll  = left * MAX_TILT;
 }
@@ -53,7 +53,7 @@ function main() {
 
     // Physik-Welt (cannon-es)
     const world = new CANNON.World({
-        gravity: new CANNON.Vec3(0, -9.82, 0), //Erdanziehung
+        gravity: new CANNON.Vec3(0, -18, 0), //Erdanziehung
     });
 
     // Physik-Materialien (cannon-es)
@@ -62,7 +62,7 @@ function main() {
         defaultMaterial,
         defaultMaterial,
         {
-            friction: 0.3,    // Reibung
+            friction: 0.7,    // Reibung
             restitution: 0.0, // Elastizität auf 0 gegen Hoppeln
         }
     );
@@ -162,8 +162,8 @@ function main() {
         mass: 1,
         shape: ballShape,
         position: new CANNON.Vec3(0, 3, 1), 
-        linearDamping: 0.05,
-        angularDamping: 0.1,
+        linearDamping: 0.35,
+        angularDamping: 0.35,
     });
     world.addBody(ballBody);
 
@@ -187,8 +187,8 @@ function main() {
     scene.add(ambientLight);
 
     const currentTilt = { pitch: 0, roll: 0 };
-    const TILT_SMOOTHING_S = 0.08;
-    const MAX_TILT_SPEED    = 0.8;
+    const TILT_SMOOTHING_S = 0.04;
+    const MAX_TILT_SPEED    = 2.5;
     const MAX_BALL_UP_SPEED = 1.5;
 
     renderer.setSize(window.innerWidth, window.innerHeight);
