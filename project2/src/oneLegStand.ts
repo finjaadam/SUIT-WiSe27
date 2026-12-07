@@ -10,7 +10,7 @@ const LEFT_ANKLE     = 27;
 const RIGHT_ANKLE    = 28;
 const REQUIRED = [LEFT_SHOULDER, RIGHT_SHOULDER, LEFT_HIP, RIGHT_HIP, LEFT_KNEE, RIGHT_KNEE];
 
-const MIN_VISIBILITY = 0.5;
+const MIN_VISIBILITY = 0.3;
 // Smaller torsos (fraction of image height) are measurement errors
 const MIN_TORSO = 0.05;
 // Height differences in torso lengths from which a leg counts as lifted:
@@ -18,7 +18,7 @@ const MIN_TORSO = 0.05;
 const MIN_ANKLE_LIFT = 0.3;
 const MIN_KNEE_LIFT  = 0.2;
 // Once on one leg, smaller lifts still count, so values around the threshold do not flicker
-const KEEP_FACTOR = 0.7;
+const KEEP_FACTOR = 0.5;
 const HOLD_MS = 3000;
 // Short tracking dropouts within this time do not reset the hold
 const GRACE_MS = 500;
