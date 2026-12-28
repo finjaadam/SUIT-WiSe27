@@ -8,7 +8,7 @@ const LEFT_KNEE      = 25;
 const RIGHT_KNEE     = 26;
 const LEFT_ANKLE     = 27;
 const RIGHT_ANKLE    = 28;
-const REQUIRED = [LEFT_SHOULDER, RIGHT_SHOULDER, LEFT_HIP, RIGHT_HIP, LEFT_KNEE, RIGHT_KNEE];
+const REQUIRED = [LEFT_SHOULDER, RIGHT_SHOULDER, LEFT_HIP, RIGHT_HIP];
 
 const MIN_VISIBILITY = 0.3;
 // Smaller torsos (fraction of image height) are measurement errors
@@ -28,7 +28,7 @@ export type Posture = 'notVisible' | 'twoLegs' | 'oneLeg';
 /**
  * Detects a person standing on one leg (either leg): one knee or one ankle is
  * clearly higher than the other, relative to the torso length so the distance
- * to the camera does not matter.
+ * to the camera does not matter, or only one ankle is visible at all.
  */
 export class OneLegStand {
     posture: Posture = 'notVisible';
@@ -64,6 +64,12 @@ function detectPosture(landmarks: NormalizedLandmark[] | undefined, thresholdFac
     const hipY      = (landmarks[LEFT_HIP].y + landmarks[RIGHT_HIP].y) / 2;
     const torso     = hipY - shoulderY;
     if (torso < MIN_TORSO) return 'notVisible';
+
+    // Only one foot visible: the other one is lifted behind or close to the standing leg
+    const leftFootVisible  = landmarks[LEFT_ANKLE].visibility >= MIN_VISIBILITY;
+    const rightFootVisible = landmarks[RIGHT_ANKLE].visibility >= MIN_VISIBILITY;
+    if (!leftFootVisible && !rightFootVisible) return 'notVisible';
+    if (leftFootVisible !== rightFootVisible) return 'oneLeg';
 
     const kneeLift = heightDifference(landmarks[LEFT_KNEE], landmarks[RIGHT_KNEE]) / torso;
     if (kneeLift >= MIN_KNEE_LIFT * thresholdFactor) return 'oneLeg';
