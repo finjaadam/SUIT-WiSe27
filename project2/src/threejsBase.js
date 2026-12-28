@@ -70,9 +70,8 @@ function main() {
     world.defaultContactMaterial = defaultContactMaterial;
 
     // Plattform (Three.js)
-    const plateWidth = 15;
+    const plateRadius = 7;
     const plateHeight = 0.5;
-    const plateDepth = 10;
     const ballRadius = 0.5;
     const holeRadius = 1.1;
 
@@ -87,11 +86,7 @@ function main() {
     let goalIndex = 0;
 
     const plateShape2D = new THREE.Shape();
-    plateShape2D.moveTo(-plateWidth / 2, -plateDepth / 2);
-    plateShape2D.lineTo( plateWidth / 2, -plateDepth / 2);
-    plateShape2D.lineTo( plateWidth / 2,  plateDepth / 2);
-    plateShape2D.lineTo(-plateWidth / 2,  plateDepth / 2);
-    plateShape2D.closePath();
+    plateShape2D.absarc(0, 0, plateRadius, 0, Math.PI * 2, false);
 
     holes.forEach(hole => {
         const holePath = new THREE.Path();
@@ -102,7 +97,7 @@ function main() {
     const geometry = new THREE.ExtrudeGeometry(plateShape2D, {
         depth: plateHeight,
         bevelEnabled: false,
-        curveSegments: 32,
+        curveSegments: 64,
     });
     geometry.rotateX(-Math.PI / 2);
     geometry.translate(0, -plateHeight / 2, 0);
@@ -143,15 +138,25 @@ function main() {
         plateBody.addShape(shape, new CANNON.Vec3(minX + w / 2, 0, minZ + d / 2));
     }
 
-    const h = holeRadius * 0.78;
-    addPlateBox(-7.5,  7.5, -5.0, -2.5 - h);
-    addPlateBox(-7.5, -h,   -2.5 - h, -2.5 + h);
-    addPlateBox( h,    7.5, -2.5 - h, -2.5 + h);
-    addPlateBox(-7.5,  7.5, -2.5 + h,  2.2 - h);
-    addPlateBox(-7.5,      -4.2 - h,  2.2 - h,  2.2 + h);
-    addPlateBox(-4.2 + h,   4.2 - h,  2.2 - h,  2.2 + h);
-    addPlateBox( 4.2 + h,   7.5,      2.2 - h,  2.2 + h);
-    addPlateBox(-7.5,  7.5,  2.2 + h,  5.0);
+    const STRIP_DEPTH = 0.2;
+    const holeGap = holeRadius * 0.88;
+    for (let z = -plateRadius + STRIP_DEPTH / 2; z < plateRadius; z += STRIP_DEPTH) {
+        const halfWidth = Math.sqrt(plateRadius ** 2 - z ** 2);
+        const gaps = holes
+            .filter(hole => Math.abs(z - hole.z) < holeGap)
+            .map(hole => {
+                const halfGap = Math.sqrt(holeGap ** 2 - (z - hole.z) ** 2);
+                return {from: hole.x - halfGap, to: hole.x + halfGap};
+            })
+            .sort((a, b) => a.from - b.from);
+
+        let x = -halfWidth;
+        for (const gap of gaps) {
+            addPlateBox(x, gap.from, z - STRIP_DEPTH / 2, z + STRIP_DEPTH / 2);
+            x = gap.to;
+        }
+        addPlateBox(x, halfWidth, z - STRIP_DEPTH / 2, z + STRIP_DEPTH / 2);
+    }
 
     world.addBody(plateBody);
 
