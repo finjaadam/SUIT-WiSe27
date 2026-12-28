@@ -256,6 +256,7 @@ function main() {
                 const skip = 1 + Math.floor(Math.random() * (holes.length - 1));
                 goalIndex = (goalIndex + skip) % holes.length;
             }
+            if (!holeTriggered) onTrapCallback();
             resetBall();
             onBallLostCallback();
         }
