@@ -102,7 +102,7 @@ function main() {
     geometry.rotateX(-Math.PI / 2);
     geometry.translate(0, -plateHeight / 2, 0);
 
-    const material = new THREE.MeshPhongMaterial({color: 0x44aa88});
+    const material = new THREE.MeshPhongMaterial({color: 0xc8b48e});
     const plate = new THREE.Mesh(geometry, material);
     scene.add(plate);
 
@@ -162,7 +162,7 @@ function main() {
 
     // Ball (Three.js)
     const ballGeometry = new THREE.SphereGeometry(ballRadius, 32, 32);
-    const ballMaterial = new THREE.MeshPhongMaterial({color: 0xff5533});
+    const ballMaterial = new THREE.MeshPhongMaterial({color: 0x22dd44});
     const ball = new THREE.Mesh(ballGeometry, ballMaterial);
     
     // Ball auf Platte setzen (Three.js)
