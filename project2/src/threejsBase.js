@@ -76,11 +76,15 @@ function main() {
     const ballRadius = 0.5;
     const holeRadius = 1.1;
 
+    const GOAL_COLOR = 0x22dd44;
+    const TRAP_COLOR = 0xff2222;
+
     const holes = [
-        { x:  0.0, z: -2.5, radius: holeRadius, type: 'trap', color: 0xff2222 },
-        { x: -4.2, z:  2.2, radius: holeRadius, type: 'trap', color: 0xff2222 },
-        { x:  4.2, z:  2.2, radius: holeRadius, type: 'goal', color: 0x22dd44 },
+        { x:  0.0, z: -2.5, radius: holeRadius },
+        { x: -4.2, z:  2.2, radius: holeRadius },
+        { x:  4.2, z:  2.2, radius: holeRadius },
     ];
+    let goalIndex = 0;
 
     const plateShape2D = new THREE.Shape();
     plateShape2D.moveTo(-plateWidth / 2, -plateDepth / 2);
@@ -108,20 +112,24 @@ function main() {
     scene.add(plate);
 
     let holeTriggered = false;
-    let goalRingMesh = null;
+    let goalHit = false;
 
     holes.forEach(hole => {
         const ringGeo = new THREE.RingGeometry(hole.radius, hole.radius + 0.2, 32);
         ringGeo.rotateX(-Math.PI / 2);
-        const ringMat = new THREE.MeshBasicMaterial({ color: hole.color, side: THREE.DoubleSide });
+        const ringMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
         const ring = new THREE.Mesh(ringGeo, ringMat);
         ring.position.set(hole.x, (plateHeight / 2) + 0.01, hole.z);
         plate.add(ring);
-
-        if (hole.type === 'goal') {
-            goalRingMesh = ring;
-        }
+        hole.ring = ring;
     });
+
+    function colorRings() {
+        holes.forEach((hole, i) => {
+            hole.ring.material.color.setHex(i === goalIndex ? GOAL_COLOR : TRAP_COLOR);
+        });
+    }
+    colorRings();
 
     // Plattform-Body (cannon-es)
     const plateBody = new CANNON.Body({
@@ -172,11 +180,14 @@ function main() {
         ballBody.velocity.set(0, 0, 0);
         ballBody.angularVelocity.set(0, 0, 0);
         holeTriggered = false;
-        if (goalRingMesh) {
-            goalRingMesh.material.color.setHex(0x22dd44);
-        }
+        goalHit = false;
+        colorRings();
     }
-    resetBallInWorld = resetBall;
+    // Called at the start of each round, which gets a random goal
+    resetBallInWorld = () => {
+        goalIndex = Math.floor(Math.random() * holes.length);
+        resetBall();
+    };
 
     // Licht (Three.js)
     const light = new THREE.DirectionalLight(0xFFFFFF, 2.5);
@@ -226,21 +237,25 @@ function main() {
                 return dist < h.radius;
             });
 
-        if (hitHole) {
-            holeTriggered = true;
-            if (hitHole.type === 'goal') {
-                if (goalRingMesh) {
-                    goalRingMesh.material.color.setHex(0xffffff); // Ring blitzt kurz hell auf
-                }
-                onGoalCallback();
-                } else if (hitHole.type === 'trap') {
+            if (hitHole) {
+                holeTriggered = true;
+                if (hitHole === holes[goalIndex]) {
+                    goalHit = true;
+                    hitHole.ring.material.color.setHex(0xffffff); // Ring blitzt kurz hell auf
+                    onGoalCallback();
+                } else {
                     onTrapCallback();
                 }
             }
         }
 
-        // Ball Reset
+        // Ball Reset, through a wrong hole or off the board the goal moves elsewhere
         if (ballBody.position.y < -2) {
+            if (!goalHit) {
+                // Jump 1 or 2 holes ahead, so the goal never stays at the same hole
+                const skip = 1 + Math.floor(Math.random() * (holes.length - 1));
+                goalIndex = (goalIndex + skip) % holes.length;
+            }
             resetBall();
             onBallLostCallback();
         }
