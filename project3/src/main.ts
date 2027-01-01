@@ -289,7 +289,7 @@ function formatDuration(durationMs: number): string {
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} Minuten`;
 }
 
-/** Turns the open cards back. Returns false if no card was open */
+/** Turns the last opened card back. Returns false if no card was open */
 function back(): boolean {
     if (game.open.length === 0) return false;
     game.back();
