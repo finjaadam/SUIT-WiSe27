@@ -1,6 +1,6 @@
 import {DrawingUtils, PoseLandmarker, type NormalizedLandmark} from '@mediapipe/tasks-vision';
 import {createPoseLandmarker} from '../../shared/poseLandmarker';
-import {PAIRS, createCards, type Card} from './cards';
+import {createCards, pickRandomPairs, type Card} from './cards';
 import {MemoryGame} from './memory';
 import {BONES, JOINTS, MATCH_SCORE, boneScores, isBodyInFrame, poseScore, type Bone, type Joint} from './poseMatch';
 import {POSES} from './poses';
@@ -56,9 +56,9 @@ const recognizedTimeouts = new Map<HTMLElement, number>();
 let failedAttempts = 0;
 let gameStartTime = 0;
 
-// Every pose turns one card, so there are only as many pairs as half the poses
-// TODO: Weitere Posen in poses.ts ergänzen, dann kommen mehr Paare ins Spiel
-const game = new MemoryGame(questionsLeft(createCards(PAIRS.slice(0, POSES.length / 2))));
+// Every pose turns one card, so there are only as many pairs as half the poses.
+// They are drawn at random from all pairs, so each round asks different questions.
+const game = new MemoryGame(questionsLeft(createCards(pickRandomPairs(POSES.length / 2))));
 
 /**
  * Puts the questions on the left and the answers on the right of the skeleton,
