@@ -35,6 +35,6 @@ export class MemoryGame {
     }
 
     back(): void {
-        this.open = [];
+        this.open.pop();
     }
 }
