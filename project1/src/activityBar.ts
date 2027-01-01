@@ -1,5 +1,8 @@
 // Values in torso lengths per second (see MotionMeter)
+// Highest value the game reacts to (e.g. music speed). It lies well above the threshold,
+// so the player can keep moving past a full bar and has a buffer before dropping below it.
 const DEFAULT_MAX       = 5.0;
+// The bar is full (100 %) exactly at this value; reaching it is the goal
 const DEFAULT_THRESHOLD = 1.0;
 
 // Hue of the fill color: red when calm, blue when very active
@@ -30,12 +33,6 @@ const STYLES = `
     height: 0;
     transition: height 0.15s linear, background-color 0.15s linear;
 }
-.activity-bar__threshold {
-    position: absolute;
-    left: 0;
-    right: 0;
-    border-top: 2px dashed #fff;
-}
 .activity-bar.is-reached {
     border-color: gold;
     outline: 6px solid gold;
@@ -60,6 +57,7 @@ function injectStyles(): void {
 /**
  * Vertical bar that shows a value: it rises and falls with the value,
  * changes its color with the fill level and lights up once the threshold is reached.
+ * The bar is full at the threshold; higher values keep it full.
  */
 export class ActivityBar {
     private readonly container: HTMLElement;
@@ -80,16 +78,12 @@ export class ActivityBar {
         this.fill = document.createElement('div');
         this.fill.className = 'activity-bar__fill';
 
-        const thresholdLine = document.createElement('div');
-        thresholdLine.className = 'activity-bar__threshold';
-        thresholdLine.style.bottom = `${clamp(this.threshold / this.max, 0, 1) * 100}%`;
-
-        container.append(this.fill, thresholdLine);
+        container.append(this.fill);
         this.update(0);
     }
 
     update(value: number): void {
-        const ratio = clamp(value / this.max, 0, 1);
+        const ratio = clamp(value / this.threshold, 0, 1);
         const hue   = HUE_EMPTY + (HUE_FULL - HUE_EMPTY) * ratio;
 
         this.fill.style.height          = `${ratio * 100}%`;
