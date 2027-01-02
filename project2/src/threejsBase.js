@@ -70,24 +70,23 @@ function main() {
     world.defaultContactMaterial = defaultContactMaterial;
 
     // Plattform (Three.js)
-    const plateWidth = 15;
+    const plateRadius = 7;
     const plateHeight = 0.5;
-    const plateDepth = 10;
     const ballRadius = 0.5;
     const holeRadius = 1.1;
 
+    const GOAL_COLOR = 0x22dd44;
+    const TRAP_COLOR = 0xff2222;
+
     const holes = [
-        { x:  0.0, z: -2.5, radius: holeRadius, type: 'trap', color: 0xff2222 },
-        { x: -4.2, z:  2.2, radius: holeRadius, type: 'trap', color: 0xff2222 },
-        { x:  4.2, z:  2.2, radius: holeRadius, type: 'goal', color: 0x22dd44 },
+        { x:  0.0, z: -2.5, radius: holeRadius },
+        { x: -4.2, z:  2.2, radius: holeRadius },
+        { x:  4.2, z:  2.2, radius: holeRadius },
     ];
+    let goalIndex = 0;
 
     const plateShape2D = new THREE.Shape();
-    plateShape2D.moveTo(-plateWidth / 2, -plateDepth / 2);
-    plateShape2D.lineTo( plateWidth / 2, -plateDepth / 2);
-    plateShape2D.lineTo( plateWidth / 2,  plateDepth / 2);
-    plateShape2D.lineTo(-plateWidth / 2,  plateDepth / 2);
-    plateShape2D.closePath();
+    plateShape2D.absarc(0, 0, plateRadius, 0, Math.PI * 2, false);
 
     holes.forEach(hole => {
         const holePath = new THREE.Path();
@@ -98,7 +97,7 @@ function main() {
     const geometry = new THREE.ExtrudeGeometry(plateShape2D, {
         depth: plateHeight,
         bevelEnabled: false,
-        curveSegments: 32,
+        curveSegments: 64,
     });
     geometry.rotateX(-Math.PI / 2);
     geometry.translate(0, -plateHeight / 2, 0);
@@ -108,20 +107,24 @@ function main() {
     scene.add(plate);
 
     let holeTriggered = false;
-    let goalRingMesh = null;
+    let goalHit = false;
 
     holes.forEach(hole => {
         const ringGeo = new THREE.RingGeometry(hole.radius, hole.radius + 0.2, 32);
         ringGeo.rotateX(-Math.PI / 2);
-        const ringMat = new THREE.MeshBasicMaterial({ color: hole.color, side: THREE.DoubleSide });
+        const ringMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
         const ring = new THREE.Mesh(ringGeo, ringMat);
         ring.position.set(hole.x, (plateHeight / 2) + 0.01, hole.z);
         plate.add(ring);
-
-        if (hole.type === 'goal') {
-            goalRingMesh = ring;
-        }
+        hole.ring = ring;
     });
+
+    function colorRings() {
+        holes.forEach((hole, i) => {
+            hole.ring.material.color.setHex(i === goalIndex ? GOAL_COLOR : TRAP_COLOR);
+        });
+    }
+    colorRings();
 
     // Plattform-Body (cannon-es)
     const plateBody = new CANNON.Body({
@@ -135,15 +138,25 @@ function main() {
         plateBody.addShape(shape, new CANNON.Vec3(minX + w / 2, 0, minZ + d / 2));
     }
 
-    const h = holeRadius * 0.78;
-    addPlateBox(-7.5,  7.5, -5.0, -2.5 - h);
-    addPlateBox(-7.5, -h,   -2.5 - h, -2.5 + h);
-    addPlateBox( h,    7.5, -2.5 - h, -2.5 + h);
-    addPlateBox(-7.5,  7.5, -2.5 + h,  2.2 - h);
-    addPlateBox(-7.5,      -4.2 - h,  2.2 - h,  2.2 + h);
-    addPlateBox(-4.2 + h,   4.2 - h,  2.2 - h,  2.2 + h);
-    addPlateBox( 4.2 + h,   7.5,      2.2 - h,  2.2 + h);
-    addPlateBox(-7.5,  7.5,  2.2 + h,  5.0);
+    const STRIP_DEPTH = 0.2;
+    const holeGap = holeRadius * 0.88;
+    for (let z = -plateRadius + STRIP_DEPTH / 2; z < plateRadius; z += STRIP_DEPTH) {
+        const halfWidth = Math.sqrt(plateRadius ** 2 - z ** 2);
+        const gaps = holes
+            .filter(hole => Math.abs(z - hole.z) < holeGap)
+            .map(hole => {
+                const halfGap = Math.sqrt(holeGap ** 2 - (z - hole.z) ** 2);
+                return {from: hole.x - halfGap, to: hole.x + halfGap};
+            })
+            .sort((a, b) => a.from - b.from);
+
+        let x = -halfWidth;
+        for (const gap of gaps) {
+            addPlateBox(x, gap.from, z - STRIP_DEPTH / 2, z + STRIP_DEPTH / 2);
+            x = gap.to;
+        }
+        addPlateBox(x, halfWidth, z - STRIP_DEPTH / 2, z + STRIP_DEPTH / 2);
+    }
 
     world.addBody(plateBody);
 
@@ -172,11 +185,14 @@ function main() {
         ballBody.velocity.set(0, 0, 0);
         ballBody.angularVelocity.set(0, 0, 0);
         holeTriggered = false;
-        if (goalRingMesh) {
-            goalRingMesh.material.color.setHex(0x22dd44);
-        }
+        goalHit = false;
+        colorRings();
     }
-    resetBallInWorld = resetBall;
+    // Called at the start of each round, which gets a random goal
+    resetBallInWorld = () => {
+        goalIndex = Math.floor(Math.random() * holes.length);
+        resetBall();
+    };
 
     // Licht (Three.js)
     const light = new THREE.DirectionalLight(0xFFFFFF, 2.5);
@@ -226,21 +242,26 @@ function main() {
                 return dist < h.radius;
             });
 
-        if (hitHole) {
-            holeTriggered = true;
-            if (hitHole.type === 'goal') {
-                if (goalRingMesh) {
-                    goalRingMesh.material.color.setHex(0xffffff); // Ring blitzt kurz hell auf
-                }
-                onGoalCallback();
-                } else if (hitHole.type === 'trap') {
+            if (hitHole) {
+                holeTriggered = true;
+                if (hitHole === holes[goalIndex]) {
+                    goalHit = true;
+                    hitHole.ring.material.color.setHex(0xffffff); // Ring blitzt kurz hell auf
+                    onGoalCallback();
+                } else {
                     onTrapCallback();
                 }
             }
         }
 
-        // Ball Reset
+        // Ball Reset, through a wrong hole or off the board the goal moves elsewhere
         if (ballBody.position.y < -2) {
+            if (!goalHit) {
+                // Jump 1 or 2 holes ahead, so the goal never stays at the same hole
+                const skip = 1 + Math.floor(Math.random() * (holes.length - 1));
+                goalIndex = (goalIndex + skip) % holes.length;
+            }
+            if (!holeTriggered) onTrapCallback();
             resetBall();
             onBallLostCallback();
         }
