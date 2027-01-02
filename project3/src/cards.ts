@@ -53,18 +53,28 @@ export interface Card {
     text: string;
 }
 
+/** Fisher-Yates shuffle, returns a shuffled copy */
+function shuffle<T>(items: T[]): T[] {
+    const result = [...items];
+    for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
+}
+
+/** Picks `count` random pairs, so every round plays a different selection */
+export function pickRandomPairs(count: number, pairs: QuestionAnswerPair[] = PAIRS): QuestionAnswerPair[] {
+    return shuffle(pairs).slice(0, count);
+}
+
 export function createCards(pairs: QuestionAnswerPair[] = PAIRS): Card[] {
     // split cards in question/answer
     const cards: Card[] = pairs.flatMap(pair => [
         {pairID: pair.id, side: 'question', text: pair.question},
         {pairID: pair.id, side: 'answer',   text: pair.answer},
     ]);
-    // shuffle cards
-    for (let i = cards.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [cards[i], cards[j]] = [cards[j], cards[i]];
-    }
-    return cards;
+    return shuffle(cards);
 }
 
 export function isMatch(a: Card, b: Card): boolean {
